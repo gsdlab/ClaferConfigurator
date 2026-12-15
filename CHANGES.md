@@ -1,3 +1,7 @@
+##### ClaferConfigurator Version 0.6.1, unreleased
+
+Minor release with Clafer 0.6.1.
+
 ##### ClaferConfigurator Version 0.6.0, Nov 29, 2026
 
 Minor release with Clafer 0.6.0.
