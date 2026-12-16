@@ -251,7 +251,6 @@ test('Configurator compiles, enumerates, reloads and filters with Java tools', {
     assert.doesNotMatch(singleState, /--- State 1 ---/);
     await control(server, 'smoke-temporal', 'alloyIG-quit', { backend: 'alloyIG' });
 
-
     browser = await chromium.launch({ headless: true });
     context = await browser.newContext({ viewport: { width: 1600, height: 1100 }, acceptDownloads: true });
     await context.tracing.start({ screenshots: true, snapshots: true });
@@ -322,8 +321,11 @@ test('Configurator compiles, enumerates, reloads and filters with Java tools', {
     assert.match(await fs.readFile(await alloyDownload.path(), 'utf8'), /AlloyProduct/);
     await page.locator('#alloyIG-quit').click();
     await page.waitForFunction(() => document.querySelector('#RunStop').value === 'Run');
+    await page.locator('#backend').selectOption('chocoIG');
     successful(await edit('Active ?\n[ X some Active ]\n'));
-    assert.equal(await page.locator('#backend').inputValue(), 'alloyIG');
+    await page.waitForFunction(() => document.querySelector('#backend')?.value === 'alloyIG'
+      && document.querySelector('#backend option[value="chocoIG"]')?.disabled === true);
+    await page.locator('#instancesToGet').fill('1');
     await page.locator('#RunStop').click();
     await page.waitForFunction(() => document.querySelector('#instancecount')?.textContent === '1');
     assert.match(await page.locator('#table').innerText(), /Active/);
