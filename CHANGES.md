@@ -2,6 +2,9 @@
 
 Minor release with Clafer 0.6.1.
 
+* Exercise the real server and browser in CI with Java compilation, enumeration, scopes, reload, imports, uploads, variant filtering/downloads and error recovery, with Haskell compilation blocked.
+* Keep compilation readiness separate from solver completion, so recompiling after a solver exits cannot return an old result. Failed compilations now show their diagnostics without parsing cleared JSON and leaving the browser stuck loading.
+
 * Compile models with Java `claferc` and check that compiler at startup, through the updated shared platform. The server configuration can select `clafer` explicitly for a legacy installation.
 
 ##### ClaferConfigurator Version 0.6.0, Nov 29, 2026

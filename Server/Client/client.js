@@ -90,7 +90,7 @@ function getConfiguration()
                     module.editor.selection.clearSelection();
                 }
 
-                if (responseObject.compiled_formats)
+                if (responseObject.message === "Success" && responseObject.compiled_formats)
                 {
                     for (var i = 0; i < responseObject.compiled_formats.length; i++)
                     {

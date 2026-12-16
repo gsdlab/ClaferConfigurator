@@ -246,7 +246,9 @@ server.post('/upload', /*commandMiddleware,*/ function(req, res, next)
     lib.handleUploads(req, res, next, fileReady, true);
 
     function fileReady(process)
-    {        
+    {
+        // A closing solver must not mark the next compilation as completed.
+        process.compiler_completed = false;
 
         var loadExampleInEditor = req.body.loadExampleInEditor;
         if (process.loadedViaURL)
@@ -300,6 +302,7 @@ server.post('/upload', /*commandMiddleware,*/ function(req, res, next)
                 process.model = "";                                   
 
             lib.runClaferCompiler(req.body.windowKey, specifiedArgs, genericArgs, function(){
+                process.compiler_completed = true;
                 process.mode_completed = true;
             });
 
@@ -340,7 +343,8 @@ server.post('/poll', /*pollingMiddleware,*/ function(req, res, next)
     {               
         core.timeoutProcessClearPing(process);
 
-        if (process.mode_completed) // the execution of the current mode is completed
+        var modeCompleted = process.mode === "compiler" ? process.compiler_completed : process.mode_completed;
+        if (modeCompleted) // the execution of the current mode is completed
         {
             if (process.mode == "compiler") // if the mode completed is compilation
             {       
