@@ -247,7 +247,9 @@ server.post('/upload', /*commandMiddleware,*/ function(req, res, next)
 
     function fileReady(process)
     {
-        // A closing solver must not mark the next compilation as completed.
+        // A closing solver or an earlier compilation must not mark this compilation completed.
+        var compileRun = (process.compiler_run || 0) + 1;
+        process.compiler_run = compileRun;
         process.compiler_completed = false;
 
         var loadExampleInEditor = req.body.loadExampleInEditor;
@@ -302,8 +304,11 @@ server.post('/upload', /*commandMiddleware,*/ function(req, res, next)
                 process.model = "";                                   
 
             lib.runClaferCompiler(req.body.windowKey, specifiedArgs, genericArgs, function(){
-                process.compiler_completed = true;
-                process.mode_completed = true;
+                if (process.compiler_run === compileRun)
+                {
+                    process.compiler_completed = true;
+                    process.mode_completed = true;
+                }
             });
 
             core.timeoutProcessSetPing(process);
@@ -369,6 +374,7 @@ server.post('/poll', /*pollingMiddleware,*/ function(req, res, next)
                 res.end(JSON.stringify(jsonObj));
 
                 process.mode = "ig";
+                process.compiler_completed = false;
                 process.mode_completed = false;
             }
             else

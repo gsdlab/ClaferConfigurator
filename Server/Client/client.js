@@ -82,7 +82,7 @@ function getConfiguration()
                     module.host.print("ClaferConfigurator> clafer " + responseObject.args + "\n");
                 }
 
-                if (responseObject.model != "")
+                if (responseObject.model)
                 {
                     module.editor.selectAll();
                     module.editor.getSession().replace(module.editor.selection.getRange(), responseObject.model);
@@ -95,7 +95,7 @@ function getConfiguration()
                     for (var i = 0; i < responseObject.compiled_formats.length; i++)
                     {
 
-                        if (responseObject.compiled_formats[i].id == "json")
+                        if (responseObject.compiled_formats[i].id == "json" && responseObject.compiled_formats[i].message === "OK" && responseObject.compiled_formats[i].result)
                         {
                             module.host.storage.worker.claferJSON = JSON.parse(responseObject.compiled_formats[i].result);
 
