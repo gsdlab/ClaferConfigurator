@@ -66,16 +66,20 @@ async function fixture() {
     await fs.symlink(await executable(name), path.join(commands, name));
   }
   const trap = path.join(commands, 'clafer');
-  await fs.writeFile(trap, '#!/bin/sh\nprintf attempted >> "$CLAFER_SMOKE_ATTEMPTS"\nexit 86\n', { mode: 0o755 });
+  for (const name of ['clafer', 'claferIG']) {
+    await fs.writeFile(path.join(commands, name), '#!/bin/sh\nprintf attempted >> "$CLAFER_SMOKE_ATTEMPTS"\nexit 86\n', { mode: 0o755 });
+  }
   const env = { ...process.env, PATH: commands, CLAFER_SMOKE_ATTEMPTS: attempts,
     JAVA_TOOL_OPTIONS: `-Dclafer.executable="${trap}"` };
   delete env.JDK_JAVA_OPTIONS;
   delete env._JAVA_OPTIONS;
   // Prove the tripwire works before trusting the absence of fallback attempts.
-  const probe = spawnSync(trap, [], { env });
-  assert.equal(probe.status, 86);
-  assert.match(await fs.readFile(attempts, 'utf8'), /attempted/);
-  await fs.unlink(attempts);
+  for (const name of ['clafer', 'claferIG']) {
+    const probe = spawnSync(path.join(commands, name), [], { env });
+    assert.equal(probe.status, 86);
+    assert.match(await fs.readFile(attempts, 'utf8'), /attempted/);
+    await fs.unlink(attempts);
+  }
   const configFile = path.join(app, 'config.json');
   const config = JSON.parse(await fs.readFile(configFile, 'utf8'));
   assert.equal(config.compiler, 'claferc', 'The app must retain its Java compiler default');
@@ -99,7 +103,7 @@ async function fixture() {
     return response;
   };
   const noFallback = async () => {
-    await assert.rejects(fs.access(attempts), { code: 'ENOENT' }, 'Haskell compiler was invoked');
+    await assert.rejects(fs.access(attempts), { code: 'ENOENT' }, 'A retired compiler or claferIG executable was invoked');
   };
   const close = async () => {
     if (child.exitCode === null && child.signalCode === null) {
@@ -206,6 +210,21 @@ test('Configurator compiles, enumerates, reloads and filters with Java tools', {
     assert.match(await solverOutput(server, 'smoke-static', /--- Instance 1 End ---/), /Recovered/);
     await control(server, 'smoke-static', 'chocoIG-quit');
 
+    successful(await compile(server, 'smoke-alloy', 'abstract Base\n  extra ?\nFeature : Base\n', { ss: 'simple' }));
+    assert.equal(await control(server, 'smoke-alloy', 'run', { backend: 'alloyIG' }), 'started');
+    const alloyOne = await solverOutput(server, 'smoke-alloy', /--- Instance 1 End ---/);
+    assert.match(alloyOne, /Feature\$1 : Base/);
+    await control(server, 'smoke-alloy', 'getInstances', { backend: 'alloyIG', operation_arg1: '1' });
+    const alloyTwo = await solverOutput(server, 'smoke-alloy', /--- Instance 2 End ---/);
+    assert.notEqual(alloyOne.includes('extra'), alloyTwo.includes('extra'));
+    await control(server, 'smoke-alloy', 'setDefaultScope', { backend: 'alloyIG', operation_arg1: '2' });
+    await solverOutput(server, 'smoke-alloy', /Global scope set to 2/);
+    successful(await compile(server, 'smoke-alloy', 'ReloadedFeature\n', { ss: 'simple' }));
+    await control(server, 'smoke-alloy', 'alloyIG-reload', { backend: 'alloyIG' });
+    await control(server, 'smoke-alloy', 'getInstances', { backend: 'alloyIG', operation_arg1: '1' });
+    await solverOutput(server, 'smoke-alloy', /ReloadedFeature/);
+    await control(server, 'smoke-alloy', 'alloyIG-quit', { backend: 'alloyIG' });
+
     const imported = successful(await compile(server, 'smoke-imports',
       '//# OPTIONS --import=Examples/SmokeBase.cfr\nItem : Base\n[ some Item.child ]\n'));
     assert.match(imported.rich_explicit_clafer.result, /child/);
@@ -226,6 +245,12 @@ test('Configurator compiles, enumerates, reloads and filters with Java tools', {
       body: new URLSearchParams({ windowKey: 'smoke-temporal', operation: 'run', backend: 'chocoIG' }) });
     assert.equal(unsupported.status, 400);
     assert.match(await unsupported.text(), /supports only static models/);
+    await control(server, 'smoke-temporal', 'run', { backend: 'alloyIG' });
+    const singleState = await solverOutput(server, 'smoke-temporal', /--- Trace 1 End ---/);
+    assert.match(singleState, /--- State 0 ---/);
+    assert.doesNotMatch(singleState, /--- State 1 ---/);
+    await control(server, 'smoke-temporal', 'alloyIG-quit', { backend: 'alloyIG' });
+
 
     browser = await chromium.launch({ headless: true });
     context = await browser.newContext({ viewport: { width: 1600, height: 1100 }, acceptDownloads: true });
@@ -278,6 +303,32 @@ test('Configurator compiles, enumerates, reloads and filters with Java tools', {
     await page.locator('#RunStop').click();
     await page.waitForFunction(() => ace.edit('console_editor').getValue().includes('Could not generate any instance'));
     assert.equal(await page.locator('#instancecount').innerText(), '0');
+    await page.locator('#chocoIG-quit').click();
+    await page.waitForFunction(() => document.querySelector('#RunStop').value === 'Run');
+    successful(await edit('AlloyProduct\n  extra ?\n'));
+    await page.locator('#backend').selectOption('alloyIG');
+    await page.locator('#instancesToGet').fill('1');
+    await page.locator('#RunStop').click();
+    await page.waitForFunction(() => document.querySelector('#instancecount')?.textContent === '1');
+    await page.locator('#getInstances').click();
+    await page.waitForFunction(() => document.querySelector('#instancecount')?.textContent === '2');
+    assert.match(await page.locator('#table').innerText(), /AlloyProduct/);
+    const alloyFeature = page.locator('#table tr').filter({ has: page.locator('.id', { hasText: /^extra$/ }) }).locator('.typelabel');
+    await alloyFeature.click();
+    await page.waitForFunction(() => document.querySelector('#instancematch').textContent === '1');
+    const alloyDownloadReady = page.waitForEvent('download');
+    await page.locator('#saveAll').click();
+    const alloyDownload = await alloyDownloadReady;
+    assert.match(await fs.readFile(await alloyDownload.path(), 'utf8'), /AlloyProduct/);
+    await page.locator('#alloyIG-quit').click();
+    await page.waitForFunction(() => document.querySelector('#RunStop').value === 'Run');
+    successful(await edit('Active ?\n[ X some Active ]\n'));
+    assert.equal(await page.locator('#backend').inputValue(), 'alloyIG');
+    await page.locator('#RunStop').click();
+    await page.waitForFunction(() => document.querySelector('#instancecount')?.textContent === '1');
+    assert.match(await page.locator('#table').innerText(), /Active/);
+    await page.locator('#alloyIG-quit').click();
+    await page.waitForFunction(() => document.querySelector('#RunStop').value === 'Run');
     assert.deepEqual(pageErrors, []);
     await page.screenshot({ path: path.join(output, 'browser.png'), fullPage: true });
   } catch (error) {
