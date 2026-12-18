@@ -155,7 +155,7 @@ function requestInstances(process, req)
     return true;
 }
 
-/* Controlling Instance Generators */
+/* Controlling Solution Generators */
 server.post('/control', /*commandMiddleware, */function(req, res)
 {
 
@@ -222,7 +222,7 @@ server.post('/control', /*commandMiddleware, */function(req, res)
             if (backend && !backend.temporal_args)
             {
                 res.writeHead(400, { "Content-Type": "text/plain"});
-                res.end("Error: " + backend.label + " supports only static models. Use the Alloy-based backend for temporal models.");
+                res.end("Error: " + backend.label + " supports only static models. Use clafersg (Alloy) for temporal models.");
                 return;
             }
         }
@@ -357,7 +357,7 @@ server.post('/poll', /*pollingMiddleware,*/ function(req, res, next)
                 res.writeHead(200, { "Content-Type": "application/json"});
                 var jsonObj = JSON.parse(process.compiler_result);
                 // the variants of a temporal model are its traces of length 1 (its static configurations),
-                // which only the backends with "temporal_args" (the Alloy-based one) can generate
+                // which only the backends with "temporal_args" (clafersg (Alloy)) can generate
                 process.temporal = lib.isTemporalModel(process);
                 jsonObj.temporal = process.temporal;
                 jsonObj.compiled_formats = process.compiled_formats;

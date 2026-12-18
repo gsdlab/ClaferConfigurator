@@ -257,6 +257,18 @@ test('Configurator compiles, enumerates, reloads and filters with Java tools', {
     await control(server, 'smoke-real', 'getInstances', { operation_arg1: '3' });
     await solverOutput(server, 'smoke-real', /No more instances found\. Try increasing the scopes/);
     await control(server, 'smoke-real', 'chocoIG-quit');
+    // the explicit backends: Choco, and Z3 for the model with reals; a temporal model needs clafersg (Alloy)
+    for (const [backend, model, last] of [['chocoOnly', 'Feature\n  extra ?\n', /Consider increasing scopes/],
+                                          ['z3IG', realModel, /Try increasing the scopes/]]) {
+      const key = 'smoke-' + backend.toLowerCase();
+      const compiledModel = await compile(server, key, model);
+      if (backend === 'z3IG') compiledWithoutAlloy(compiledModel); else successful(compiledModel);
+      assert.equal(await control(server, key, 'run', { backend }), 'started');
+      await solverOutput(server, key, /--- Instance 1 End ---/);
+      await control(server, key, 'getInstances', { backend, operation_arg1: '3' });
+      await solverOutput(server, key, last);
+      await control(server, key, backend + '-quit', { backend });
+    }
     const temporal = await compile(server, 'smoke-temporal', 'A ?\n[ X some A ]\n');
     successful(temporal);
     assert.equal(temporal.temporal, true);
@@ -264,6 +276,11 @@ test('Configurator compiles, enumerates, reloads and filters with Java tools', {
       body: new URLSearchParams({ windowKey: 'smoke-temporal', operation: 'run', backend: 'chocoIG' }) });
     assert.equal(unsupported.status, 400);
     assert.match(await unsupported.text(), /supports only static models/);
+    for (const backend of ['chocoOnly', 'z3IG']) {
+      const refused = await fetch(server.base + '/control', { method: 'POST',
+        body: new URLSearchParams({ windowKey: 'smoke-temporal', operation: 'run', backend }) });
+      assert.equal(refused.status, 400, backend);
+    }
     await control(server, 'smoke-temporal', 'run', { backend: 'alloyIG' });
     const singleState = await solverOutput(server, 'smoke-temporal', /--- Trace 1 End ---/);
     assert.match(singleState, /--- State 0 ---/);
@@ -359,7 +376,7 @@ test('Configurator compiles, enumerates, reloads and filters with Java tools', {
     await page.locator('#backend').selectOption('chocoIG');
     successful(await edit('Active ?\n[ X some Active ]\n'));
     await page.waitForFunction(() => document.querySelector('#backend')?.value === 'alloyIG'
-      && document.querySelector('#backend option[value="chocoIG"]')?.disabled === true);
+      && ['chocoIG', 'chocoOnly', 'z3IG'].every(id => document.querySelector(`#backend option[value="${id}"]`)?.disabled === true));
     await page.locator('#instancesToGet').fill('1');
     await page.locator('#RunStop').click();
     await page.waitForFunction(() => document.querySelector('#instancecount')?.textContent === '1');

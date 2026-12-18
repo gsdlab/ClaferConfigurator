@@ -2,8 +2,8 @@
     "backends": [
         {
             "id": "chocoIG",
-            "label": "Choco-based (IG + MOO)",
-            "tooltip": "An instance generator and optimizer based on the Choco 6 CSP solver library; clafersg solves a model with reals or doubles with Z3",
+            "label": "clafersg (auto)",
+            "tooltip": "The Clafer solution generator chooses the backend: Choco 6 for static models (with optimization), and Z3 for static models with reals or doubles. Temporal models use clafersg (Alloy)",
             "accepted_format": "clafer_source",
             "tool": "clafersg",
             "tool_args": ["--file=$filepath$", "--repl", "--useuids", "--addtypes"],
@@ -27,9 +27,35 @@
             }
         },
         {
+            "id": "chocoOnly",
+            "label": "clafersg (Choco)",
+            "tooltip": "The solution generator based on the Choco 6 CSP solver library, for static models with integers and decimals, with optimization",
+            "accepted_format": "clafer_source",
+            "tool": "clafersg",
+            "tool_args": ["--backend=choco", "--file=$filepath$", "--repl", "--useuids", "--addtypes"],
+            "tool_version_args": ["--version"],
+            "scope_options": {
+                "set_default_scope" : {"command": "SetGlobalScope $value$\n", "label": "Default:", "argument": "--scope=$value$", "default_value": 1},
+                "set_individual_scope": {"command": "setScope $clafer$ $value$\n"},
+                "inc_all_scopes" : {"command": "IncGlobalScope $value$\n", "label": "All:", "default_value": 1},
+                "inc_individual_scope": {"command": "incScope $clafer$ $value$\n"},
+                "produce_scope_file" : {"command": "saveScopes\n"},
+                "set_int_scope" : {"command": "maxInt $value$\n", "label": "Max. integer:", "argument": "--maxint=$value$", "default_value": 127}
+            },
+            "control_buttons": [
+                {"id": "next_instance", "command": "n\n", "label" : "Next", "tooltip": "Next Instance"},
+                {"id": "reload", "command": "r\n", "label" : "Reload", "tooltip": "Reload the model preserving scopes and other settings"},
+                {"id": "quit", "command": "q\n", "label" : "Quit", "tooltip": "Exit the IG safely"}
+            ],
+            "presentation_specifics": {
+                "prompt_title": ["Choco> ", "ClaferChocoIG> "],
+                "no_more_instances": "No more instances found. Consider increasing scopes."
+            }
+        },
+        {
             "id": "alloyIG",
             "label": "clafersg (Alloy)",
-            "tooltip": "An instance generator based on Alloy 6 Analyzer",
+            "tooltip": "The solution generator based on Alloy 6 Analyzer, for static models, and for the static configurations of temporal models (traces of length 1)",
             "accepted_format": "clafer_source",
             "tool": "clafersg",
             "tool_args": ["--backend=alloy", "--file=$filepath$", "--repl", "--useuids", "--addtypes"],
@@ -54,6 +80,31 @@
                 "prompt_title": ["Alloy> ", "claferIG> "],
                 "no_more_instances": "No more instances found.",
                 "no_more_traces": "No more traces found."
+            }
+        },
+        {
+            "id": "z3IG",
+            "label": "clafersg (Z3)",
+            "tooltip": "The solution generator based on the Z3 SMT solver, for static models with integers, decimals, reals and doubles, with optimization; its integers are unbounded",
+            "accepted_format": "clafer_source",
+            "tool": "clafersg",
+            "tool_args": ["--backend=z3", "--file=$filepath$", "--repl", "--useuids", "--addtypes"],
+            "tool_version_args": ["--version"],
+            "scope_options": {
+                "set_default_scope" : {"command": "SetGlobalScope $value$\n", "label": "Default:", "argument": "--scope=$value$", "default_value": 1},
+                "set_individual_scope": {"command": "setScope $clafer$ $value$\n"},
+                "inc_all_scopes" : {"command": "IncGlobalScope $value$\n", "label": "All:", "default_value": 1},
+                "inc_individual_scope": {"command": "incScope $clafer$ $value$\n"},
+                "produce_scope_file" : {"command": "saveScopes\n"}
+            },
+            "control_buttons": [
+                {"id": "next_instance", "command": "n\n", "label" : "Next", "tooltip": "Next Instance"},
+                {"id": "reload", "command": "r\n", "label" : "Reload", "tooltip": "Reload the model preserving scopes and other settings"},
+                {"id": "quit", "command": "q\n", "label" : "Quit", "tooltip": "Exit the IG safely"}
+            ],
+            "presentation_specifics": {
+                "prompt_title": ["Z3> ", "ClaferZ3IG> "],
+                "no_more_instances": "No more instances found. Try increasing the scopes to get more instances (type 'h' for help)."
             }
         }
     ]
