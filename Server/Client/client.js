@@ -73,14 +73,11 @@ function getConfiguration()
             "onPoll" : function(module, responseObject){
                 if (responseObject.args)
                 {
-                    module.host.print("ClaferConfigurator> clafer " + responseObject.args + "\n");
+                    module.host.print("ClaferConfigurator> claferc " + responseObject.args + "\n");
                 }
             },
             "onCompleted" : function(module, responseObject){
-                if (responseObject.args)
-                {
-                    module.host.print("ClaferConfigurator> clafer " + responseObject.args + "\n");
-                }
+                // onPoll has printed the arguments of the compiler
 
                 if (responseObject.model)
                 {
