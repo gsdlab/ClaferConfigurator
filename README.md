@@ -25,7 +25,7 @@ See [clafer.org](http://clafer.org).
 2. Allows for comparing and analyzing multiple product configurations simultaneously.
 3. Facilitates configuration of clafer models.
 
-Temporal (behavioral) Clafer models are configured by their static configurations: the Alloy-based backend generates their traces of length 1 (`clafersg --backend alloy --repl --tl=1`), each shown as one variant. The Choco-based backend supports only static models. Use ClaferIDE to explore the traces of temporal models.
+Temporal (behavioral) Clafer models are configured by their static configurations: the Alloy-based backend generates their traces of length 1 (`clafersg --backend alloy --repl --tl=1`), each shown as one variant. The Choco-based backend supports only static models. Use ClaferIDE to explore the traces of temporal models. The Choco-based backend runs `clafersg --repl --useuids --addtypes`, which solves a model with reals or doubles with Z3; both show their variants in claferIG's text, as the Alloy-based backend does (`cost$1 -> 3.5`).
 
 ### Nature
 

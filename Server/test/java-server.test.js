@@ -171,6 +171,16 @@ async function solverOutput(server, key, pattern) {
   return text;
 }
 
+// a model with reals, which clafersg solves with Z3 for the Choco-based backend; Alloy cannot express it
+// (3.5 with extra, 1/3 without, which has no finite decimal expansion)
+const realModel = 'Product\n  cost -> real\n  extra ?\n  [ if some extra then cost * 2 = 7 else cost * 3 = 1 ]\n';
+
+function compiledWithoutAlloy(result) {
+  assert.equal(result.message, 'Success', result.compiler_message);
+  for (const format of Object.values(formats(result)))
+    assert.equal(format.message, format.id === 'alloy' ? 'compile_error' : 'OK', format.id);
+}
+
 test('Configurator compiles, enumerates, reloads and filters with Java tools', { timeout: 180000 }, async () => {
   const server = await fixture();
   let browser;
@@ -238,6 +248,15 @@ test('Configurator compiles, enumerates, reloads and filters with Java tools', {
     await control(server, 'smoke-unsat', 'run');
     await solverOutput(server, 'smoke-unsat', /No more instances found/);
     await control(server, 'smoke-unsat', 'chocoIG-quit');
+    // Z3's REPL, as clafersg runs it for reals: its scope commands, values and last message
+    compiledWithoutAlloy(await compile(server, 'smoke-real', realModel));
+    await control(server, 'smoke-real', 'run');
+    assert.match(await solverOutput(server, 'smoke-real', /--- Instance 1 End ---/), /Product\$1\n  cost\$1 -> (3\.5|1\/3)\n/);
+    await control(server, 'smoke-real', 'setDefaultScope', { operation_arg1: '2' });
+    await solverOutput(server, 'smoke-real', /Global scope = 2/);
+    await control(server, 'smoke-real', 'getInstances', { operation_arg1: '3' });
+    await solverOutput(server, 'smoke-real', /No more instances found\. Try increasing the scopes/);
+    await control(server, 'smoke-real', 'chocoIG-quit');
     const temporal = await compile(server, 'smoke-temporal', 'A ?\n[ X some A ]\n');
     successful(temporal);
     assert.equal(temporal.temporal, true);
@@ -302,6 +321,22 @@ test('Configurator compiles, enumerates, reloads and filters with Java tools', {
     await page.locator('#RunStop').click();
     await page.waitForFunction(() => ace.edit('console_editor').getValue().includes('Could not generate any instance'));
     assert.equal(await page.locator('#instancecount').innerText(), '0');
+    await page.locator('#chocoIG-quit').click();
+    await page.waitForFunction(() => document.querySelector('#RunStop').value === 'Run');
+    // the Configurator reads Z3's values and its last message, which ends the generation
+    compiledWithoutAlloy(await edit(realModel));
+    // one instance at a time, as the number of instances to get stays disabled after a quit
+    await page.locator('#RunStop').click();
+    await page.waitForFunction(() => document.querySelector('#instancecount')?.textContent === '1');
+    await page.locator('#getInstances').click();
+    await page.waitForFunction(() => document.querySelector('#instancecount')?.textContent === '2');
+    await page.evaluate(() => ace.edit('console_editor').setValue(''));
+    await page.locator('#getInstances').click();
+    await page.waitForFunction(() => ace.edit('console_editor').getValue().includes('Could not generate any instance'));
+    assert.match(await page.evaluate(() => ace.edit('console_editor').getValue()), /No more instances found\. Try increasing the scopes/);
+    assert.equal(await page.locator('#instancecount').innerText(), '2');
+    const costs = await page.locator('#table tr').filter({ has: page.locator('.id', { hasText: /^cost$/ }) }).locator('td').allInnerTexts();
+    assert.deepEqual(costs.map(text => text.trim()).filter(text => text !== '' && text !== 'cost').sort(), ['1/3', '3.5'], costs.join('|'));
     await page.locator('#chocoIG-quit').click();
     await page.waitForFunction(() => document.querySelector('#RunStop').value === 'Run');
     successful(await edit('AlloyProduct\n  extra ?\n'));
