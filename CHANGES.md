@@ -5,7 +5,7 @@ Minor release with Clafer 0.6.1.
 * A model with decimals compiles, e.g., the Bike example: the Alloy output, which cannot express decimals, is compiled in its own run, so its failure only leaves the Alloy view empty.
 * The output shows the compiler as `claferc`, once.
 * A model with reals or doubles configures with the Choco-based backend, for which clafersg uses Z3: the backend runs `clafersg --repl --useuids --addtypes`, so Choco and Z3 show their variants in claferIG's text with UIDs, as the Alloy-based backend does, and the quality values of claferIG's text (`cost$1 -> 3.5`, or an exact `1/3`) are read, also for the Alloy-based backend, which left them empty. Z3's prompt and last message are recognized.
-* The backends' prompts are clafersg's new `Choco> `, `Z3> ` and `Alloy> `.
+* The backends' prompts are clafersg's new `Choco> `, `Z3> ` and `Alloy> `, and still those before 0.6.1, `ClaferChocoIG> `, `ClaferZ3IG> ` and `claferIG> `.
 
 * Use the updated shared startup script to check Java `claferc` and `clafersg`, then launch the server under Supervisor from any working directory without probing the retired executables.
 

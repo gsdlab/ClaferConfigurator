@@ -22,7 +22,7 @@
                 {"id": "quit", "command": "q\n", "label" : "Quit", "tooltip": "Exit the IG safely"}
             ],
             "presentation_specifics": {
-                "prompt_title": ["Choco> ", "Z3> "],
+                "prompt_title": ["Choco> ", "Z3> ", "ClaferChocoIG> ", "ClaferZ3IG> "],
                 "no_more_instances": ["No more instances found. Consider increasing scopes.", "No more instances found. Try increasing the scopes to get more instances (type 'h' for help)."]
             }
         },
@@ -51,7 +51,7 @@
                 {"id": "quit", "command": "q\n", "label" : "Quit", "tooltip": "Exit the IG safely"}
             ],
             "presentation_specifics": {
-                "prompt_title": "Alloy> ",
+                "prompt_title": ["Alloy> ", "claferIG> "],
                 "no_more_instances": "No more instances found.",
                 "no_more_traces": "No more traces found."
             }
