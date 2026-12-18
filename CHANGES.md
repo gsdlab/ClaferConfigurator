@@ -2,6 +2,9 @@
 
 Minor release with Clafer 0.6.1.
 
+* A model with decimals compiles, e.g., the Bike example: the Alloy output, which cannot express decimals, is compiled in its own run, so its failure only leaves the Alloy view empty.
+* The output shows the compiler as `claferc`, once.
+
 * Use the updated shared startup script to check Java `claferc` and `clafersg`, then launch the server under Supervisor from any working directory without probing the retired executables.
 
 * Run the Alloy backend through Java `clafersg --backend alloy`, keeping saved backend selections, UID/type annotations, scope controls and single-state temporal variants. Server and browser coverage exercise Alloy with both legacy executables blocked.
