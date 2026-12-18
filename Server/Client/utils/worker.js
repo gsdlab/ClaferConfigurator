@@ -51,9 +51,13 @@ Worker.method("processIGOutput", function(output)
 
     var textOutputFromIG = output.data;
 
-    if (textOutputFromIG && this.host.storage.backend.presentation_specifics.prompt_title != "")
+    // the prompt, or the prompts of the backends that --backend auto chooses from, e.g. Choco's and Z3's
+    if (textOutputFromIG)
     {
-        textOutputFromIG = textOutputFromIG.replaceAll(this.host.storage.backend.presentation_specifics.prompt_title, "");
+        [].concat(this.host.storage.backend.presentation_specifics.prompt_title || []).forEach(function(prompt) {
+            if (prompt != "")
+                textOutputFromIG = textOutputFromIG.replaceAll(prompt, "");
+        });
     }
 
     if ($("#instanceGenerationState").val() != "none") // if we are generating instances currently
@@ -134,8 +138,9 @@ Worker.method("checkForCommonErrorsAndFilter", function(instanceOutput)
     result.error = "";
 
     var specifics = this.host.storage.backend.presentation_specifics;
-    // a temporal model yields traces instead of instances
-    var messages = [specifics.no_more_instances, specifics.no_more_traces];
+    // a temporal model yields traces instead of instances; each may be a list, of the messages of
+    // the backends that --backend auto chooses from
+    var messages = [].concat(specifics.no_more_instances || [], specifics.no_more_traces || []);
 
     for (var i = 0; i < messages.length; i++)
     {

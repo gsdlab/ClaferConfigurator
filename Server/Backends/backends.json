@@ -3,10 +3,10 @@
         {
             "id": "chocoIG",
             "label": "Choco-based (IG + MOO)",
-            "tooltip": "An instance generator and optimizer based on the Choco 6 CSP solver library",
+            "tooltip": "An instance generator and optimizer based on the Choco 6 CSP solver library; clafersg solves a model with reals or doubles with Z3",
             "accepted_format": "clafer_source",
             "tool": "clafersg",
-            "tool_args": ["--file=$filepath$", "--repl"],
+            "tool_args": ["--file=$filepath$", "--repl", "--useuids", "--addtypes"],
             "tool_version_args": ["--version"],
             "scope_options": {
                 "set_default_scope" : {"command": "SetGlobalScope $value$\n", "label": "Default:", "argument": "--scope=$value$", "default_value": 1},
@@ -22,8 +22,8 @@
                 {"id": "quit", "command": "q\n", "label" : "Quit", "tooltip": "Exit the IG safely"}
             ],
             "presentation_specifics": {
-                "prompt_title": "ClaferChocoIG> ",
-                "no_more_instances": "No more instances found. Consider increasing scopes."
+                "prompt_title": ["ClaferChocoIG> ", "ClaferZ3IG> "],
+                "no_more_instances": ["No more instances found. Consider increasing scopes.", "No more instances found. Try increasing the scopes to get more instances (type 'h' for help)."]
             }
         },
         {
