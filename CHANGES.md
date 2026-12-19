@@ -2,6 +2,7 @@
 
 Minor release with Clafer 0.6.1.
 
+* The solution generators are those of ClaferIDE: `clafersg (auto)`, which chooses Choco for static models and Z3 for static models with reals or doubles, and `clafersg (Choco)`, `clafersg (Alloy)` and `clafersg (Z3)`, which select a backend. A temporal model is configured with `clafersg (Alloy)` only, so the others are disabled for it. The "Instance Generator" window is now "Solution Generator", and running it names the chosen one, e.g., `ClaferConfigurator> Running clafersg (auto)...`.
 * A model with decimals compiles, e.g., the Bike example: the Alloy output, which cannot express decimals, is compiled in its own run, so its failure only leaves the Alloy view empty.
 * The output shows the compiler as `claferc`, once.
 * A model with reals or doubles configures with the Choco-based backend, for which clafersg uses Z3: the backend runs `clafersg --repl --useuids --addtypes`, so Choco and Z3 show their variants in claferIG's text with UIDs, as the Alloy-based backend does, and the quality values of claferIG's text (`cost$1 -> 3.5`, or an exact `1/3`) are read, also for the Alloy-based backend, which left them empty. Z3's prompt and last message are recognized.

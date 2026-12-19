@@ -25,7 +25,9 @@ See [clafer.org](http://clafer.org).
 2. Allows for comparing and analyzing multiple product configurations simultaneously.
 3. Facilitates configuration of clafer models.
 
-Temporal (behavioral) Clafer models are configured by their static configurations: the Alloy-based backend generates their traces of length 1 (`clafersg --backend alloy --repl --tl=1`), each shown as one variant. The Choco-based backend supports only static models. Use ClaferIDE to explore the traces of temporal models. The Choco-based backend runs `clafersg --repl --useuids --addtypes`, which solves a model with reals or doubles with Z3; both show their variants in claferIG's text, as the Alloy-based backend does (`cost$1 -> 3.5`).
+The solution generators are those of ClaferIDE. `clafersg (auto)` runs `clafersg --repl --useuids --addtypes`, which solves a static model with Choco, or with Z3 if it has reals or doubles; `clafersg (Choco)`, `clafersg (Alloy)` and `clafersg (Z3)` select a backend. All of them show their variants in claferIG's text (`cost$1 -> 3.5`).
+
+Temporal (behavioral) Clafer models are configured by their static configurations: `clafersg (Alloy)` generates their traces of length 1 (`clafersg --backend alloy --repl --tl=1`), each shown as one variant. The other solution generators are disabled for a temporal model. Use ClaferIDE to explore the traces of temporal models.
 
 ### Nature
 
@@ -145,7 +147,7 @@ Then you can go to any browser and type `http://localhost:[port]/` and open any 
 
 * Choose `Adaptive Cruise Control Example` example in the dropdown box in the upper-left corner of the tool window.
 * Press `Compile` button right in the front of the drop down list.
-* Once you see the compilation is complete, go to `Instance Generator` view and press `Run` there (the default backend is `Choco-based IG (IG + MOO)`).
+* Once you see the compilation is complete, go to `Solution Generator` view and press `Run` there (the default backend is `clafersg (auto)`).
 * The `Feature and Quality Matrix` view should show the first 10 generated configurations (instances).
 
 ### Important: Branches must correspond
