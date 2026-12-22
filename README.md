@@ -25,7 +25,9 @@ See [clafer.org](http://clafer.org).
 2. Allows for comparing and analyzing multiple product configurations simultaneously.
 3. Facilitates configuration of clafer models.
 
-Temporal (behavioral) Clafer models are configured by their static configurations: the Alloy-based backend generates their traces of length 1 (`claferIG --tl=1`), each shown as one variant. The Choco-based backend supports only static models. Use ClaferIDE to explore the traces of temporal models.
+The solution generators are those of ClaferIDE. `clafersg (auto)` runs `clafersg --repl --useuids --addtypes`, which solves a static model with Choco, or with Z3 if it has reals or doubles; `clafersg (Choco)`, `clafersg (Alloy)` and `clafersg (Z3)` select a backend. All of them show their variants in claferIG's text (`cost$1 -> 3.5`).
+
+Temporal (behavioral) Clafer models are configured by their static configurations: `clafersg (Alloy)` generates their traces of length 1 (`clafersg --backend alloy --repl --tl=1`), each shown as one variant. The other solution generators are disabled for a temporal model. Use ClaferIDE to explore the traces of temporal models.
 
 ### Nature
 
@@ -74,7 +76,7 @@ git submodule foreach git checkout develop
 
 This will download all the required `Node.js` modules.
 
-4. Install the backends `clafer`, `claferIG`, `clafersg` into some location `<bin>` found on `PATH`. The backends in `Server/Backends/backends.json` run them from `PATH`.
+4. Install the backends `claferc`, `clafersg` into some location `<bin>` found on `PATH`. The backends in `Server/Backends/backends.json` run them from `PATH`.
 
 The fastest way is to unzip a binary distribution into the folder `<bin>`.
 
@@ -99,21 +101,17 @@ All URLs of the tool are relative, so a reverse proxy can serve it under a path,
 
 A model can import other models with `//# OPTIONS --import=...` (Clafer 0.5.4). Since a submitted model may come from anyone, the tool restricts its imports: only `.cfr` files: local files only from the tool's `Examples` folder (`--import=Examples/<file>.cfr`), and URLs only from public addresses and not served as web pages (e.g., `--import=https://example.org/models/design-space.cfr`). A model opened with `?claferFileURL=` imports relative to its URL, so a model next to it on the same server can be imported by its name; a server on a private address (e.g., a wiki on `localhost`) cannot serve imports. The buttons **URL** and **import** next to the example selector copy the selected example's URL (`<tool URL>/Examples/<file>.cfr`) and the line `//# OPTIONS --import=Examples/<file>.cfr`.
 
-2. Make sure `clafer`, `claferIG`, `clafersg`, `node`, and `java` are in `PATH` environment variables, so they can be executed without any path prefixes.
+2. Make sure `claferc`, `clafersg`, `node`, and `java` are in `PATH` environment variables, so they can be executed without any path prefixes.
 
 3. Running the following commands should produce the following results or later version:
 
-`clafer --version`
+`claferc --version`
 
-> `Clafer v0.6.0.2026-11-29`
-
-`claferIG --version`
-
-> `ClaferIG v0.6.0.2026-11-29`
+> `claferc v0.6.1`
 
 `clafersg --version`
 
-> `clafersg v0.6.0.2026-11-29`
+> `clafersg v0.6.1.2026-12-22`
 
 `java -version`
 
@@ -149,7 +147,7 @@ Then you can go to any browser and type `http://localhost:[port]/` and open any 
 
 * Choose `Adaptive Cruise Control Example` example in the dropdown box in the upper-left corner of the tool window.
 * Press `Compile` button right in the front of the drop down list.
-* Once you see the compilation is complete, go to `Instance Generator` view and press `Run` there (the default backend is `Choco-based IG (IG + MOO)`).
+* Once you see the compilation is complete, go to `Solution Generator` view and press `Run` there (the default backend is `clafersg (auto)`).
 * The `Feature and Quality Matrix` view should show the first 10 generated configurations (instances).
 
 ### Important: Branches must correspond
@@ -165,3 +163,18 @@ Need help?
 
 * Visit [language's website](http://clafer.org).
 * Report issues to [issue tracker](https://github.com/gsdlab/ClaferConfigurator/issues)
+
+### Java compiler (0.6.1)
+
+The server uses `claferc` from the Clafer Tools 0.6.1 Java bundle for compilation and its startup version check. Update submodules together with the application and put the tools on `PATH`. For an older Haskell compiler, set `"compiler": "clafer"` in `Server/config.json`.
+
+The `clafersg` backend reads `.cfr` directly, so it requires no generated JavaScript. The Alloy selection also runs `clafersg`, with `--backend alloy --repl`; `claferIG` is no longer required. Existing `alloyIG` selections and compiler scope-strategy forwarding are preserved. This requires Clafer Tools 0.6.1 with static Alloy and solver compiler-option support.
+
+
+### Java server smoke coverage
+
+The smoke suite starts the real Express server, Java compiler and solver, and Chromium browser. It exercises compilation formats, imports and uploads, enumeration, scope changes, reload, variant filtering and downloads, and recovery after invalid or unsatisfiable input. Both Choco and Alloy are exercised, including Alloy's single-state temporal variants. Choco continues to reject temporal input.
+
+Install Java 21+, Node 24+ and Graphviz, and keep the `claferc` and `clafersg` launchers with their companion jars. From `Server`, run `npm ci` and `npx playwright install --with-deps chromium`, then `CLAFER_TOOLS=/path/to/java-tools npm run test:smoke`. `npm test` runs the shared platform tests. CI runs `npm test` on every pull request; the smoke suite runs in the integration CI of the `clafer-tools` repository, with the Java tools at the revision its submodule pointers name.
+
+CI builds a pinned Java toolchain. The server's isolated command path contains tested traps for both legacy executables; any attempt to invoke `clafer` or `claferIG` fails the test. Browser traces, screenshots and server logs are retained for diagnosis. Update the workflow's Java revision deliberately when testing a newer toolchain.

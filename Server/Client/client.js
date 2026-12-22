@@ -73,16 +73,13 @@ function getConfiguration()
             "onPoll" : function(module, responseObject){
                 if (responseObject.args)
                 {
-                    module.host.print("ClaferConfigurator> clafer " + responseObject.args + "\n");
+                    module.host.print("ClaferConfigurator> claferc " + responseObject.args + "\n");
                 }
             },
             "onCompleted" : function(module, responseObject){
-                if (responseObject.args)
-                {
-                    module.host.print("ClaferConfigurator> clafer " + responseObject.args + "\n");
-                }
+                // onPoll has printed the arguments of the compiler
 
-                if (responseObject.model != "")
+                if (responseObject.model)
                 {
                     module.editor.selectAll();
                     module.editor.getSession().replace(module.editor.selection.getRange(), responseObject.model);
@@ -90,12 +87,12 @@ function getConfiguration()
                     module.editor.selection.clearSelection();
                 }
 
-                if (responseObject.compiled_formats)
+                if (responseObject.message === "Success" && responseObject.compiled_formats)
                 {
                     for (var i = 0; i < responseObject.compiled_formats.length; i++)
                     {
 
-                        if (responseObject.compiled_formats[i].id == "json")
+                        if (responseObject.compiled_formats[i].id == "json" && responseObject.compiled_formats[i].message === "OK" && responseObject.compiled_formats[i].result)
                         {
                             module.host.storage.worker.claferJSON = JSON.parse(responseObject.compiled_formats[i].result);
 
@@ -149,8 +146,8 @@ function getConfiguration()
 
                     if (module.host.storage.toReload)
                     {
-                        module.host.print("ClaferConfigurator> The instance generator is still running with the last version of the model.\n");
-                        module.host.print("ClaferConfigurator> After you fix the compilation problem, the instance generator will reload.\n");
+                        module.host.print("ClaferConfigurator> The solution generator is still running with the last version of the model.\n");
+                        module.host.print("ClaferConfigurator> After you fix the compilation problem, the solution generator will reload.\n");
                         module.host.findModule("mdControl").resumePolling();
                     }
                     else
@@ -187,7 +184,7 @@ function getConfiguration()
                 "posx": (window.parent.innerWidth-40) * 0.38,
                 "posy": 0
             },
-            "title": "Instance Generator",
+            "title": "Solution Generator",
             "onError": function(module, statusText, response, xhr){
                 return onError(module, statusText, response, xhr);
             },
@@ -205,11 +202,12 @@ function getConfiguration()
             },
             "onStarted": function (module)
             {
-                module.host.print("ClaferConfigurator> Running the chosen instance generator...\n");
+                // the backend chosen in the list, e.g., clafersg (auto); clafersg says which backend auto chooses
+                module.host.print("ClaferConfigurator> Running " + $("#backend option:selected").text() + "...\n");
             },
             "onStopped": function (module)
             {
-                module.host.print("ClaferConfigurator> Forcing the instance generator to close...\n");
+                module.host.print("ClaferConfigurator> Forcing the solution generator to close...\n");
             },
             "onDefaultScopeSet": function (module)
             {
@@ -239,7 +237,7 @@ function getConfiguration()
                 module.host.storage.worker.processIGOutput(responseObject);
             },
             "onCompleted": function (module, responseObject){
-                module.host.print("ClaferConfigurator> Instance generator has been successfully closed\n");
+                module.host.print("ClaferConfigurator> The solution generator has been successfully closed\n");
             },
             "onBackendChange": function (module, newBackend)
             {
@@ -364,17 +362,17 @@ function getConfiguration()
     return {"modules": modules, "settings": settings};
 }
 
-// The variants of a temporal model are its static configurations: the Alloy-based backend
-// generates them as traces of length 1, and the Choco-based backend supports only static models.
+// The variants of a temporal model are its static configurations: clafersg (Alloy) generates
+// them as traces of length 1. clafersg (auto), (Choco) and (Z3) configure only static models.
 function selectBackendsFor(module, temporal)
 {
-    var chocoOption = $("#backend option[value='chocoIG']");
+    var staticOptions = $("#backend option[value='chocoIG'], #backend option[value='chocoOnly'], #backend option[value='z3IG']");
 
     if (temporal)
     {
-        module.host.print("ClaferConfigurator> Temporal model: its variants are its traces of length 1 (its static configurations), generated by the Alloy-based backend.\n");
+        module.host.print("ClaferConfigurator> Temporal model: its variants are its traces of length 1 (its static configurations), generated by clafersg (Alloy).\n");
 
-        if (chocoOption.prop("selected"))
+        if (staticOptions.filter(":selected").length)
         {
             $("#backend").val("alloyIG");
             $("#backend").trigger("change");
@@ -382,7 +380,7 @@ function selectBackendsFor(module, temporal)
     }
 
     // checked after the switch: a disabled selected option has no value
-    chocoOption.prop("disabled", !!temporal);
+    staticOptions.prop("disabled", !!temporal);
 }
 
 function onError(module, statusText, response, xhr)

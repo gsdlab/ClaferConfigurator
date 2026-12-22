@@ -1,3 +1,21 @@
+##### ClaferConfigurator Version 0.6.1, Dec 22, 2026
+
+Minor release with Clafer 0.6.1.
+
+* The solution generators are those of ClaferIDE: `clafersg (auto)`, which chooses Choco for static models and Z3 for static models with reals or doubles, and `clafersg (Choco)`, `clafersg (Alloy)` and `clafersg (Z3)`, which select a backend. A temporal model is configured with `clafersg (Alloy)` only, so the others are disabled for it. The "Instance Generator" window is now "Solution Generator", and running it names the chosen one, e.g., `ClaferConfigurator> Running clafersg (auto)...`.
+* A model with decimals compiles, e.g., the Bike example: the Alloy output, which cannot express decimals, is compiled in its own run, so its failure only leaves the Alloy view empty.
+* The output shows the compiler as `claferc`, once.
+* A model with reals or doubles configures with the Choco-based backend, for which clafersg uses Z3: the backend runs `clafersg --repl --useuids --addtypes`, so Choco and Z3 show their variants in claferIG's text with UIDs, as the Alloy-based backend does, and the quality values of claferIG's text (`cost$1 -> 3.5`, or an exact `1/3`) are read, also for the Alloy-based backend, which left them empty. Z3's prompt and last message are recognized.
+* The backends' prompts are clafersg's new `Choco> `, `Z3> ` and `Alloy> `, and still those before 0.6.1, `ClaferChocoIG> `, `ClaferZ3IG> ` and `claferIG> `.
+
+* Use the updated shared startup script to check Java `claferc` and `clafersg`, then launch the server under Supervisor from any working directory without probing the retired executables.
+
+* Run the Alloy backend through Java `clafersg --backend alloy`, keeping saved backend selections, UID/type annotations, scope controls and single-state temporal variants. Server and browser coverage exercise Alloy with both legacy executables blocked.
+
+* Exercise the real server and browser in CI with Java compilation, enumeration, scopes, reload, imports, uploads, variant filtering/downloads and error recovery, with Haskell compilation blocked.
+* Keep compilation readiness separate from solver completion, so recompiling after a solver exits cannot return an old result. Failed compilations now show their diagnostics without parsing cleared JSON and leaving the browser stuck loading.
+* Compile models with Java `claferc` and check that compiler at startup, through the updated shared platform. The server configuration can select `clafer` explicitly for a legacy installation.
+
 ##### ClaferConfigurator Version 0.6.0, Nov 29, 2026
 
 Minor release with Clafer 0.6.0.

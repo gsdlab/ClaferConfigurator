@@ -155,7 +155,7 @@ function requestInstances(process, req)
     return true;
 }
 
-/* Controlling Instance Generators */
+/* Controlling Solution Generators */
 server.post('/control', /*commandMiddleware, */function(req, res)
 {
 
@@ -222,7 +222,7 @@ server.post('/control', /*commandMiddleware, */function(req, res)
             if (backend && !backend.temporal_args)
             {
                 res.writeHead(400, { "Content-Type": "text/plain"});
-                res.end("Error: " + backend.label + " supports only static models. Use the Alloy-based backend for temporal models.");
+                res.end("Error: " + backend.label + " supports only static models. Use clafersg (Alloy) for temporal models.");
                 return;
             }
         }
@@ -246,7 +246,11 @@ server.post('/upload', /*commandMiddleware,*/ function(req, res, next)
     lib.handleUploads(req, res, next, fileReady, true);
 
     function fileReady(process)
-    {        
+    {
+        // A closing solver or an earlier compilation must not mark this compilation completed.
+        var compileRun = (process.compiler_run || 0) + 1;
+        process.compiler_run = compileRun;
+        process.compiler_completed = false;
 
         var loadExampleInEditor = req.body.loadExampleInEditor;
         if (process.loadedViaURL)
@@ -300,7 +304,11 @@ server.post('/upload', /*commandMiddleware,*/ function(req, res, next)
                 process.model = "";                                   
 
             lib.runClaferCompiler(req.body.windowKey, specifiedArgs, genericArgs, function(){
-                process.mode_completed = true;
+                if (process.compiler_run === compileRun)
+                {
+                    process.compiler_completed = true;
+                    process.mode_completed = true;
+                }
             });
 
             core.timeoutProcessSetPing(process);
@@ -340,7 +348,8 @@ server.post('/poll', /*pollingMiddleware,*/ function(req, res, next)
     {               
         core.timeoutProcessClearPing(process);
 
-        if (process.mode_completed) // the execution of the current mode is completed
+        var modeCompleted = process.mode === "compiler" ? process.compiler_completed : process.mode_completed;
+        if (modeCompleted) // the execution of the current mode is completed
         {
             if (process.mode == "compiler") // if the mode completed is compilation
             {       
@@ -348,7 +357,7 @@ server.post('/poll', /*pollingMiddleware,*/ function(req, res, next)
                 res.writeHead(200, { "Content-Type": "application/json"});
                 var jsonObj = JSON.parse(process.compiler_result);
                 // the variants of a temporal model are its traces of length 1 (its static configurations),
-                // which only the backends with "temporal_args" (the Alloy-based one) can generate
+                // which only the backends with "temporal_args" (clafersg (Alloy)) can generate
                 process.temporal = lib.isTemporalModel(process);
                 jsonObj.temporal = process.temporal;
                 jsonObj.compiled_formats = process.compiled_formats;
@@ -365,6 +374,7 @@ server.post('/poll', /*pollingMiddleware,*/ function(req, res, next)
                 res.end(JSON.stringify(jsonObj));
 
                 process.mode = "ig";
+                process.compiler_completed = false;
                 process.mode_completed = false;
             }
             else

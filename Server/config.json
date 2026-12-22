@@ -1,4 +1,5 @@
 {
+	"compiler": "claferc",
 	"pageTitle": "ClaferConfigurator",
 	"port": "8093",
 	"inactivityTimeout": "600000",
