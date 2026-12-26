@@ -51,30 +51,26 @@ Worker.method("processIGOutput", function(output)
 
     var textOutputFromIG = output.data;
 
-    // the prompt, or the prompts of the backends that --backend auto chooses from, e.g. Choco's and Z3's
-    if (textOutputFromIG)
-    {
-        [].concat(this.host.storage.backend.presentation_specifics.prompt_title || []).forEach(function(prompt) {
-            if (prompt != "")
-                textOutputFromIG = textOutputFromIG.replaceAll(prompt, "");
-        });
-    }
+    // InstanceConverter removes prompts after chunks have been joined.
+    // A chunk can begin inside a JSON string, where prompt text is data.
 
     if ($("#instanceGenerationState").val() != "none") // if we are generating instances currently
     {
         var obj = this.checkForCommonErrorsAndFilter(output.error);
 
         if (obj.error != ""){
-            this.onGenerationError(error);    
+            this.onGenerationError(obj.error);
             return; 
         }
 
-        var obj = this.checkForCommonErrorsAndFilter(textOutputFromIG);
+        // Detect control messages on the accumulated stream, never inside a chunk.
+        var obj = this.checkForCommonErrorsAndFilter(this.unparsedInstances + (textOutputFromIG || ""));
         var error = obj.error;
         var filteredTextOutputFromIG = obj.filteredInput;
 
         if (filteredTextOutputFromIG && (filteredTextOutputFromIG != ""))
         {
+            this.unparsedInstances = "";
             this.freshUnparsedInstances = filteredTextOutputFromIG;
             if (this.updateInstanceData())
             {
@@ -142,12 +138,16 @@ Worker.method("checkForCommonErrorsAndFilter", function(instanceOutput)
     // the backends that --backend auto chooses from
     var messages = [].concat(specifics.no_more_instances || [], specifics.no_more_traces || []);
 
+    var prompts = [].concat(specifics.prompt_title || []).filter(Boolean)
+        .map(function(prompt) { return prompt.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); });
+    var promptPrefix = prompts.length ? "(?:(?:" + prompts.join("|") + "))*" : "";
     for (var i = 0; i < messages.length; i++)
     {
-        if (messages[i] && instanceOutput.indexOf(messages[i]) >= 0)
+        var marker = messages[i] && new RegExp("(^|\\n)" + promptPrefix + messages[i].replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "[^\\r\\n]*(?=\\r?\\n|$)", "g");
+        if (marker && marker.test(instanceOutput))
         {
             result.error = messages[i] + "\n";
-            result.filteredInput = instanceOutput.replaceAll(messages[i], "").trim();
+            result.filteredInput = instanceOutput.replace(marker, "$1");
             break;
         }
     }
