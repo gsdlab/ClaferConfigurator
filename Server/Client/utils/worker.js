@@ -70,13 +70,24 @@ Worker.method("processIGOutput", function(output)
 
         if (filteredTextOutputFromIG && (filteredTextOutputFromIG != ""))
         {
+            var previousUnparsed = this.unparsedInstances;
             this.unparsedInstances = "";
             this.freshUnparsedInstances = filteredTextOutputFromIG;
-            if (this.updateInstanceData())
+            try
             {
-                this.onGenerationSuccess();
+                if (this.updateInstanceData())
+                {
+                    this.onGenerationSuccess();
+                    return;
+                } // else we continue generating
+            }
+            catch (e)
+            {
+                this.unparsedInstances = previousUnparsed;
+                this.freshUnparsedInstances = "";
+                this.onGenerationError((e && e.message ? e.message : String(e)) + "\n");
                 return;
-            } // else we continue generating
+            }
         }
 
         if (obj.error != ""){
@@ -87,8 +98,15 @@ Worker.method("processIGOutput", function(output)
     }
     else
     {
-        if (textOutputFromIG && (textOutputFromIG != "")) 
-            this.host.print(textOutputFromIG);        
+        if (textOutputFromIG && (textOutputFromIG != ""))
+        {
+            var promptPrefix = this.promptPattern();
+            var idleText = promptPrefix
+                ? textOutputFromIG.replace(new RegExp("(^|\\n)" + promptPrefix, "g"), "$1")
+                : textOutputFromIG;
+            if (idleText != "")
+                this.host.print(idleText);
+        }
     }
 });
 
@@ -96,19 +114,18 @@ Worker.method("updateInstanceData", function()
 {
     var dataSource = new Object(); // creating a datasource to load a DataTable from
     // the whole text, since a chunk of the output may end in the middle of a line
-    this.unparsedInstances = tracesAsInstances(this.unparsedInstances + this.freshUnparsedInstances);
-    this.freshUnparsedInstances = "";
-
-    dataSource.unparsedInstances = this.unparsedInstances;
+    var nextUnparsed = tracesAsInstances(this.unparsedInstances + this.freshUnparsedInstances);
 
     dataSource.error = false;
     dataSource.output = "";
 
     /* getting XML from unparsed data */
-    var converter = new InstanceConverter(this.unparsedInstances);
+    var converter = new InstanceConverter(nextUnparsed);
     dataSource.instancesXML = converter.convertFromClaferMooOutputToXML(); 
 
-  
+    this.unparsedInstances = nextUnparsed;
+    this.freshUnparsedInstances = "";
+
     dataSource.claferJSON = this.claferJSON;
     dataSource.claferXML = this.claferXML;
     dataSource.unparsedInstances = this.unparsedInstances;   
@@ -127,6 +144,14 @@ Worker.method("updateInstanceData", function()
     return false;
 });
 
+Worker.method("promptPattern", function()
+{
+    var specifics = this.host.storage.backend && this.host.storage.backend.presentation_specifics;
+    var prompts = [].concat((specifics && specifics.prompt_title) || []).filter(Boolean)
+        .map(function(prompt) { return prompt.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); });
+    return prompts.length ? "(?:(?:" + prompts.join("|") + "))*" : "";
+});
+
 Worker.method("checkForCommonErrorsAndFilter", function(instanceOutput)
 {
     var result = new Object();
@@ -138,9 +163,7 @@ Worker.method("checkForCommonErrorsAndFilter", function(instanceOutput)
     // the backends that --backend auto chooses from
     var messages = [].concat(specifics.no_more_instances || [], specifics.no_more_traces || []);
 
-    var prompts = [].concat(specifics.prompt_title || []).filter(Boolean)
-        .map(function(prompt) { return prompt.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); });
-    var promptPrefix = prompts.length ? "(?:(?:" + prompts.join("|") + "))*" : "";
+    var promptPrefix = this.promptPattern();
     for (var i = 0; i < messages.length; i++)
     {
         var marker = messages[i] && new RegExp("(^|\\n)" + promptPrefix + messages[i].replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "[^\\r\\n]*(?=\\r?\\n|$)", "g");

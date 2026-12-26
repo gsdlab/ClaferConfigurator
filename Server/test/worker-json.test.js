@@ -79,3 +79,58 @@ test('Alloy exhaustion allows the explanatory suffix after its configured prefix
   assert.equal(result.filteredInput, '\n');
   window.close();
 });
+
+test('converter errors end generation cleanly and print to the console without stalling', () => {
+  const cases = [
+    JSON.stringify({ formatVersion: 2, elements: [
+      { uid: 'x', declarationUid: 'a', elements: [] },
+      { uid: 'x', declarationUid: 'b', elements: [] }
+    ] }) + '\n',
+    JSON.stringify({ states: [{ elements: [] }, { elements: [] }], loop: 0 }) + '\n',
+    '{"broken":\n'
+  ];
+  for (const payload of cases) {
+    const { worker, window } = fixture();
+    const printed = [];
+    worker.host.print = text => printed.push(text);
+    worker.refreshViews = () => { worker.refreshed = true; };
+    worker.instancesCounter = 0;
+    worker.initialNumberOfInstances = 0;
+    delete worker.onGenerationError; // use Worker.prototype.onGenerationError
+    worker.processIGOutput({ ig_args: '', data: payload, error: '' });
+    assert.equal(window.document.getElementById('instanceGenerationState').value, 'none');
+    assert.equal(worker.refreshed, true);
+    assert.equal(worker.unparsedInstances, '');
+    assert.match(printed.join(''), /Duplicate|single-state|Invalid JSON/);
+    // subsequent idle poll does not re-throw
+    worker.processIGOutput({ ig_args: '', data: 'Choco> ', error: '' });
+    window.close();
+  }
+});
+
+test('bitvector JSON values are parsed during generation', () => {
+  const { worker, window } = fixture();
+  const json = JSON.stringify({
+    formatVersion: 2,
+    elements: [{ ident: 'A', uid: 'A', declarationUid: 'A', elements: [
+      { ident: 'cost', uid: 'A__cost', declarationUid: 'cost', value: { type: 'bv', width: 8, hex: '0x05', unsigned: '5' }, elements: [] }
+    ] }]
+  }) + '\n';
+  worker.processIGOutput({ ig_args: '', data: 'Z3> ' + json, error: '' });
+  assert.equal(worker.complete, true);
+  const document = new window.DOMParser().parseFromString(worker.xml, 'text/xml');
+  assert.equal(JSON.parse(document.querySelector('clafer[id="cost"] value').getAttribute('v')), '5');
+  window.close();
+});
+
+test('idle output strips prompts at line start without altering mid-line text', () => {
+  const { worker, window } = fixture();
+  window.document.getElementById('instanceGenerationState').value = 'none';
+  const printed = [];
+  worker.host.print = text => printed.push(text);
+  worker.processIGOutput({ ig_args: '', data: 'Global scope set to 2\n\nChoco> ', error: '' });
+  worker.processIGOutput({ ig_args: '', data: 'Choco> ', error: '' });
+  worker.processIGOutput({ ig_args: '', data: 'Z3> Note: Choco> stays mid-line\n', error: '' });
+  assert.deepEqual(printed, ['Global scope set to 2\n\n', 'Note: Choco> stays mid-line\n']);
+  window.close();
+});

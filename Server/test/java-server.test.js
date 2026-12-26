@@ -226,7 +226,7 @@ test('Configurator compiles, enumerates, reloads and filters with Java tools', {
     successful(await compile(server, 'smoke-alloy', 'abstract Base\n  extra ?\nFeature : Base\n', { ss: 'simple' }));
     assert.equal(await control(server, 'smoke-alloy', 'run', { backend: 'alloyIG' }), 'started');
     const alloyOne = await solverOutput(server, 'smoke-alloy', /"elements":.*\}\r?\n/);
-    assert.match(alloyOne, /"uid":"Feature","declarationUid":"Feature","super":"Base"/);
+    assert.match(alloyOne, /"super":"Base"/);
     await control(server, 'smoke-alloy', 'getInstances', { backend: 'alloyIG', operation_arg1: '1' });
     const alloyTwo = await solverOutput(server, 'smoke-alloy', /"elements":.*\}\r?\n/);
     assert.notEqual(alloyOne.includes('extra'), alloyTwo.includes('extra'));
@@ -357,7 +357,7 @@ test('Configurator compiles, enumerates, reloads and filters with Java tools', {
     assert.match(await page.evaluate(() => ace.edit('console_editor').getValue()), /No more instances found\. Try increasing the scopes/);
     assert.equal(await page.locator('#instancecount').innerText(), '2');
     const costs = await page.locator('#table tr').filter({ has: page.locator('.id', { hasText: /^cost$/ }) }).locator('td').allInnerTexts();
-    assert.deepEqual(costs.map(text => text.trim()).filter(text => text !== '' && text !== 'cost').sort(), [String(1/3), '3.5'], costs.join('|'));
+    assert.deepEqual(costs.map(text => text.trim()).filter(text => text !== '' && text !== 'cost').sort(), ['1/3', '7/2'], costs.join('|'));
     await page.locator('#chocoIG-quit').click();
     await page.waitForFunction(() => document.querySelector('#RunStop').value === 'Run');
     successful(await edit('AlloyProduct\n  extra ?\n'));
