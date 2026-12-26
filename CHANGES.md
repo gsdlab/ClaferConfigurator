@@ -1,3 +1,7 @@
+# Unreleased
+
+* Use structured instance output for feature and quality lookup, keeping declaration IDs separate from the new qualified instance names. One-state temporal configurations use the same metadata, and legacy saved instances remain readable. Requires the coordinated solver and shared web platform updates for [chocosolver#152](https://github.com/gsdlab/chocosolver/issues/152).
+
 ##### ClaferConfigurator Version 0.6.1, Dec 22, 2026
 
 Minor release with Clafer 0.6.1.

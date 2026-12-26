@@ -188,15 +188,15 @@ test('Configurator compiles, enumerates, reloads and filters with Java tools', {
   let page;
   try {
     const init = await (await server.request('/initdata')).json();
-    assert.match(init.versions, /claferc v0\.6\.1/);
-    assert.match(init.versions, /clafersg v0\.6\.1/);
+    assert.match(init.versions, /claferc v0\.6\.[12]/);
+    assert.match(init.versions, /clafersg v0\.6\.[12]/);
     const first = successful(await compile(server, 'smoke-static', 'Feature\n  extra ?\n'));
     assert.match(first.alloy.result, /sig Feature/);
     assert.equal(await control(server, 'smoke-static', 'run'), 'started');
-    const one = await solverOutput(server, 'smoke-static', /--- Instance 1 End ---/);
+    const one = await solverOutput(server, 'smoke-static', /"elements":.*\}\r?\n/);
     assert.match(one, /Feature/);
     await control(server, 'smoke-static', 'getInstances', { operation_arg1: '1' });
-    const two = await solverOutput(server, 'smoke-static', /--- Instance 2 End ---/);
+    const two = await solverOutput(server, 'smoke-static', /"elements":.*\}\r?\n/);
     assert.notEqual(one.includes('extra'), two.includes('extra'), 'The variants must cover both optional-feature choices');
     await control(server, 'smoke-static', 'setDefaultScope', { operation_arg1: '2' });
     await solverOutput(server, 'smoke-static', /Model is ready after the scope change/);
@@ -204,7 +204,7 @@ test('Configurator compiles, enumerates, reloads and filters with Java tools', {
     await control(server, 'smoke-static', 'chocoIG-reload');
     await solverOutput(server, 'smoke-static', /Reloaded/);
     await control(server, 'smoke-static', 'getInstances', { operation_arg1: '1' });
-    assert.match(await solverOutput(server, 'smoke-static', /--- Instance 1 End ---/), /extra/);
+    assert.match(await solverOutput(server, 'smoke-static', /"elements":.*\}\r?\n/), /extra/);
     await control(server, 'smoke-static', 'chocoIG-quit');
     await until(async () => (await (await server.request('/poll', {windowKey: 'smoke-static', command: 'ping'})).json()).completed, 'solver shutdown');
 
@@ -217,15 +217,15 @@ test('Configurator compiles, enumerates, reloads and filters with Java tools', {
     assert.match(formats(failed).html.result, /class="error"/);
     successful(await compile(server, 'smoke-static', 'Recovered\n'));
     await control(server, 'smoke-static', 'run');
-    assert.match(await solverOutput(server, 'smoke-static', /--- Instance 1 End ---/), /Recovered/);
+    assert.match(await solverOutput(server, 'smoke-static', /"elements":.*\}\r?\n/), /Recovered/);
     await control(server, 'smoke-static', 'chocoIG-quit');
 
     successful(await compile(server, 'smoke-alloy', 'abstract Base\n  extra ?\nFeature : Base\n', { ss: 'simple' }));
     assert.equal(await control(server, 'smoke-alloy', 'run', { backend: 'alloyIG' }), 'started');
-    const alloyOne = await solverOutput(server, 'smoke-alloy', /--- Instance 1 End ---/);
-    assert.match(alloyOne, /Feature\$1 : Base/);
+    const alloyOne = await solverOutput(server, 'smoke-alloy', /"elements":.*\}\r?\n/);
+    assert.match(alloyOne, /"uid":"Feature","declarationUid":"Feature","super":"Base"/);
     await control(server, 'smoke-alloy', 'getInstances', { backend: 'alloyIG', operation_arg1: '1' });
-    const alloyTwo = await solverOutput(server, 'smoke-alloy', /--- Instance 2 End ---/);
+    const alloyTwo = await solverOutput(server, 'smoke-alloy', /"elements":.*\}\r?\n/);
     assert.notEqual(alloyOne.includes('extra'), alloyTwo.includes('extra'));
     await control(server, 'smoke-alloy', 'setDefaultScope', { backend: 'alloyIG', operation_arg1: '2' });
     await solverOutput(server, 'smoke-alloy', /Global scope set to 2/);
@@ -251,7 +251,7 @@ test('Configurator compiles, enumerates, reloads and filters with Java tools', {
     // Z3's REPL, as clafersg runs it for reals: its scope commands, values and last message
     compiledWithoutAlloy(await compile(server, 'smoke-real', realModel));
     await control(server, 'smoke-real', 'run');
-    assert.match(await solverOutput(server, 'smoke-real', /--- Instance 1 End ---/), /Product\$1\n  cost\$1 -> (3\.5|1\/3)\n/);
+    assert.match(await solverOutput(server, 'smoke-real', /"elements":.*\}\r?\n/), /"exact":"(7\/2|1\/3)"/);
     await control(server, 'smoke-real', 'setDefaultScope', { operation_arg1: '2' });
     await solverOutput(server, 'smoke-real', /Global scope = 2/);
     await control(server, 'smoke-real', 'getInstances', { operation_arg1: '3' });
@@ -264,7 +264,7 @@ test('Configurator compiles, enumerates, reloads and filters with Java tools', {
       const compiledModel = await compile(server, key, model);
       if (backend === 'z3IG') compiledWithoutAlloy(compiledModel); else successful(compiledModel);
       assert.equal(await control(server, key, 'run', { backend }), 'started');
-      await solverOutput(server, key, /--- Instance 1 End ---/);
+      await solverOutput(server, key, /"elements":.*\}\r?\n/);
       await control(server, key, 'getInstances', { backend, operation_arg1: '3' });
       await solverOutput(server, key, last);
       await control(server, key, backend + '-quit', { backend });
@@ -282,9 +282,10 @@ test('Configurator compiles, enumerates, reloads and filters with Java tools', {
       assert.equal(refused.status, 400, backend);
     }
     await control(server, 'smoke-temporal', 'run', { backend: 'alloyIG' });
-    const singleState = await solverOutput(server, 'smoke-temporal', /--- Trace 1 End ---/);
-    assert.match(singleState, /--- State 0 ---/);
-    assert.doesNotMatch(singleState, /--- State 1 ---/);
+    const singleState = await solverOutput(server, 'smoke-temporal', /"states":.*"loop":\s*0\}/);
+    const trace = JSON.parse(singleState.split(/\r?\n/).find(line => line.startsWith("{")));
+    assert.equal(trace.states.length, 1);
+    assert.equal(trace.loop, 0);
     await control(server, 'smoke-temporal', 'alloyIG-quit', { backend: 'alloyIG' });
 
     browser = await chromium.launch({ headless: true });
@@ -353,7 +354,7 @@ test('Configurator compiles, enumerates, reloads and filters with Java tools', {
     assert.match(await page.evaluate(() => ace.edit('console_editor').getValue()), /No more instances found\. Try increasing the scopes/);
     assert.equal(await page.locator('#instancecount').innerText(), '2');
     const costs = await page.locator('#table tr').filter({ has: page.locator('.id', { hasText: /^cost$/ }) }).locator('td').allInnerTexts();
-    assert.deepEqual(costs.map(text => text.trim()).filter(text => text !== '' && text !== 'cost').sort(), ['1/3', '3.5'], costs.join('|'));
+    assert.deepEqual(costs.map(text => text.trim()).filter(text => text !== '' && text !== 'cost').sort(), [String(1/3), '3.5'], costs.join('|'));
     await page.locator('#chocoIG-quit').click();
     await page.waitForFunction(() => document.querySelector('#RunStop').value === 'Run');
     successful(await edit('AlloyProduct\n  extra ?\n'));
