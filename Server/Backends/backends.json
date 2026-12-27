@@ -6,7 +6,7 @@
             "tooltip": "The Clafer solution generator chooses the backend: Choco 6 for static models (with optimization), and Z3 for static models with reals or doubles. Temporal models use clafersg (Alloy)",
             "accepted_format": "clafer_source",
             "tool": "clafersg",
-            "tool_args": ["--file=$filepath$", "--repl", "--useuids", "--addtypes"],
+            "tool_args": ["--file=$filepath$", "--repl", "--json"],
             "tool_version_args": ["--version"],
             "scope_options": {
                 "set_default_scope" : {"command": "SetGlobalScope $value$\n", "label": "Default:", "argument": "--scope=$value$", "default_value": 1},
@@ -32,7 +32,7 @@
             "tooltip": "The solution generator based on the Choco 6 CSP solver library, for static models with integers and decimals, with optimization",
             "accepted_format": "clafer_source",
             "tool": "clafersg",
-            "tool_args": ["--backend=choco", "--file=$filepath$", "--repl", "--useuids", "--addtypes"],
+            "tool_args": ["--backend=choco", "--file=$filepath$", "--repl", "--json"],
             "tool_version_args": ["--version"],
             "scope_options": {
                 "set_default_scope" : {"command": "SetGlobalScope $value$\n", "label": "Default:", "argument": "--scope=$value$", "default_value": 1},
@@ -58,7 +58,7 @@
             "tooltip": "The solution generator based on Alloy 6 Analyzer, for static models, and for the static configurations of temporal models (traces of length 1)",
             "accepted_format": "clafer_source",
             "tool": "clafersg",
-            "tool_args": ["--backend=alloy", "--file=$filepath$", "--repl", "--useuids", "--addtypes"],
+            "tool_args": ["--backend=alloy", "--file=$filepath$", "--repl", "--json"],
             "tool_args_forward_from_compiler" : ["--ss"],
             "temporal_args": ["--tl=1"],
             "tool_version_args": ["--version"],
@@ -88,7 +88,7 @@
             "tooltip": "The solution generator based on the Z3 SMT solver, for static models with integers, decimals, reals and doubles, with optimization; its integers are unbounded",
             "accepted_format": "clafer_source",
             "tool": "clafersg",
-            "tool_args": ["--backend=z3", "--file=$filepath$", "--repl", "--useuids", "--addtypes"],
+            "tool_args": ["--backend=z3", "--file=$filepath$", "--repl", "--json"],
             "tool_version_args": ["--version"],
             "scope_options": {
                 "set_default_scope" : {"command": "SetGlobalScope $value$\n", "label": "Default:", "argument": "--scope=$value$", "default_value": 1},

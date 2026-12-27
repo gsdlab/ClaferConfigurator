@@ -51,36 +51,43 @@ Worker.method("processIGOutput", function(output)
 
     var textOutputFromIG = output.data;
 
-    // the prompt, or the prompts of the backends that --backend auto chooses from, e.g. Choco's and Z3's
-    if (textOutputFromIG)
-    {
-        [].concat(this.host.storage.backend.presentation_specifics.prompt_title || []).forEach(function(prompt) {
-            if (prompt != "")
-                textOutputFromIG = textOutputFromIG.replaceAll(prompt, "");
-        });
-    }
+    // InstanceConverter removes prompts after chunks have been joined.
+    // A chunk can begin inside a JSON string, where prompt text is data.
 
     if ($("#instanceGenerationState").val() != "none") // if we are generating instances currently
     {
         var obj = this.checkForCommonErrorsAndFilter(output.error);
 
         if (obj.error != ""){
-            this.onGenerationError(error);    
+            this.onGenerationError(obj.error);
             return; 
         }
 
-        var obj = this.checkForCommonErrorsAndFilter(textOutputFromIG);
+        // Detect control messages on the accumulated stream, never inside a chunk.
+        var obj = this.checkForCommonErrorsAndFilter(this.unparsedInstances + (textOutputFromIG || ""));
         var error = obj.error;
         var filteredTextOutputFromIG = obj.filteredInput;
 
         if (filteredTextOutputFromIG && (filteredTextOutputFromIG != ""))
         {
+            var previousUnparsed = this.unparsedInstances;
+            this.unparsedInstances = "";
             this.freshUnparsedInstances = filteredTextOutputFromIG;
-            if (this.updateInstanceData())
+            try
             {
-                this.onGenerationSuccess();
+                if (this.updateInstanceData())
+                {
+                    this.onGenerationSuccess();
+                    return;
+                } // else we continue generating
+            }
+            catch (e)
+            {
+                this.unparsedInstances = previousUnparsed;
+                this.freshUnparsedInstances = "";
+                this.onGenerationError((e && e.message ? e.message : String(e)) + "\n");
                 return;
-            } // else we continue generating
+            }
         }
 
         if (obj.error != ""){
@@ -91,8 +98,15 @@ Worker.method("processIGOutput", function(output)
     }
     else
     {
-        if (textOutputFromIG && (textOutputFromIG != "")) 
-            this.host.print(textOutputFromIG);        
+        if (textOutputFromIG && (textOutputFromIG != ""))
+        {
+            var promptPrefix = this.promptPattern();
+            var idleText = promptPrefix
+                ? textOutputFromIG.replace(new RegExp("(^|\\n)" + promptPrefix, "g"), "$1")
+                : textOutputFromIG;
+            if (idleText != "")
+                this.host.print(idleText);
+        }
     }
 });
 
@@ -100,19 +114,18 @@ Worker.method("updateInstanceData", function()
 {
     var dataSource = new Object(); // creating a datasource to load a DataTable from
     // the whole text, since a chunk of the output may end in the middle of a line
-    this.unparsedInstances = tracesAsInstances(this.unparsedInstances + this.freshUnparsedInstances);
-    this.freshUnparsedInstances = "";
-
-    dataSource.unparsedInstances = this.unparsedInstances;
+    var nextUnparsed = tracesAsInstances(this.unparsedInstances + this.freshUnparsedInstances);
 
     dataSource.error = false;
     dataSource.output = "";
 
     /* getting XML from unparsed data */
-    var converter = new InstanceConverter(this.unparsedInstances);
+    var converter = new InstanceConverter(nextUnparsed);
     dataSource.instancesXML = converter.convertFromClaferMooOutputToXML(); 
 
-  
+    this.unparsedInstances = nextUnparsed;
+    this.freshUnparsedInstances = "";
+
     dataSource.claferJSON = this.claferJSON;
     dataSource.claferXML = this.claferXML;
     dataSource.unparsedInstances = this.unparsedInstances;   
@@ -131,6 +144,14 @@ Worker.method("updateInstanceData", function()
     return false;
 });
 
+Worker.method("promptPattern", function()
+{
+    var specifics = this.host.storage.backend && this.host.storage.backend.presentation_specifics;
+    var prompts = [].concat((specifics && specifics.prompt_title) || []).filter(Boolean)
+        .map(function(prompt) { return prompt.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); });
+    return prompts.length ? "(?:(?:" + prompts.join("|") + "))*" : "";
+});
+
 Worker.method("checkForCommonErrorsAndFilter", function(instanceOutput)
 {
     var result = new Object();
@@ -142,12 +163,14 @@ Worker.method("checkForCommonErrorsAndFilter", function(instanceOutput)
     // the backends that --backend auto chooses from
     var messages = [].concat(specifics.no_more_instances || [], specifics.no_more_traces || []);
 
+    var promptPrefix = this.promptPattern();
     for (var i = 0; i < messages.length; i++)
     {
-        if (messages[i] && instanceOutput.indexOf(messages[i]) >= 0)
+        var marker = messages[i] && new RegExp("(^|\\n)" + promptPrefix + messages[i].replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "[^\\r\\n]*(?=\\r?\\n|$)", "g");
+        if (marker && marker.test(instanceOutput))
         {
             result.error = messages[i] + "\n";
-            result.filteredInput = instanceOutput.replaceAll(messages[i], "").trim();
+            result.filteredInput = instanceOutput.replace(marker, "$1");
             break;
         }
     }
