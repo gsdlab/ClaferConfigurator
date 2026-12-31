@@ -1,6 +1,6 @@
-##### ClaferConfigurator Version 0.6.2, Dec 31, 2026
+##### ClaferConfigurator Version 0.7.0, Dec 31, 2026
 
-Minor release with Clafer 0.6.2.
+Minor release with Clafer 0.7.0.
 
 * Use structured instance output for feature and quality lookup, keeping declaration IDs separate from the new qualified instance names. One-state temporal configurations use the same metadata, and legacy saved instances remain readable. Requires the coordinated solver and shared web platform updates for [chocosolver#152](https://github.com/gsdlab/chocosolver/issues/152).
 
