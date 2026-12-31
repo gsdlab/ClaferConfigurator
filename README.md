@@ -107,11 +107,11 @@ A model can import other models with `//# OPTIONS --import=...` (Clafer 0.5.4). 
 
 `claferc --version`
 
-> `claferc v0.6.1`
+> `claferc v0.7.0`
 
 `clafersg --version`
 
-> `clafersg v0.6.1.2026-12-22`
+> `clafersg v0.7.0.2026-12-31`
 
 `java -version`
 
@@ -166,9 +166,9 @@ Need help?
 
 ### Java compiler (0.6.1)
 
-The server uses `claferc` from the Clafer Tools 0.6.1 Java bundle for compilation and its startup version check. Update submodules together with the application and put the tools on `PATH`. For an older Haskell compiler, set `"compiler": "clafer"` in `Server/config.json`.
+The server uses `claferc` from the Clafer Tools 0.7.0 Java bundle for compilation and its startup version check. Update submodules together with the application and put the tools on `PATH`. For an older Haskell compiler, set `"compiler": "clafer"` in `Server/config.json`.
 
-The `clafersg` backend reads `.cfr` directly, so it requires no generated JavaScript. The Alloy selection also runs `clafersg`, with `--backend alloy --repl`; `claferIG` is no longer required. Existing `alloyIG` selections and compiler scope-strategy forwarding are preserved. This requires Clafer Tools 0.6.1 with static Alloy and solver compiler-option support.
+The `clafersg` backend reads `.cfr` directly, so it requires no generated JavaScript. The Alloy selection also runs `clafersg`, with `--backend alloy --repl`; `claferIG` is no longer required. Existing `alloyIG` selections and compiler scope-strategy forwarding are preserved. This requires Clafer Tools 0.7.0 with JSON instances that have declaration IDs, static Alloy and solver compiler-option support.
 
 
 ### Java server smoke coverage
@@ -178,3 +178,12 @@ The smoke suite starts the real Express server, Java compiler and solver, and Ch
 Install Java 21+, Node 24+ and Graphviz, and keep the `claferc` and `clafersg` launchers with their companion jars. From `Server`, run `npm ci` and `npx playwright install --with-deps chromium`, then `CLAFER_TOOLS=/path/to/java-tools npm run test:smoke`. `npm test` runs the shared platform tests. CI runs `npm test` on every pull request; the smoke suite runs in the integration CI of the `clafer-tools` repository, with the Java tools at the revision its submodule pointers name.
 
 CI builds a pinned Java toolchain. The server's isolated command path contains tested traps for both legacy executables; any attempt to invoke `clafer` or `claferIG` fails the test. Browser traces, screenshots and server logs are retained for diagnosis. Update the workflow's Java revision deliberately when testing a newer toolchain.
+
+### Instance data compatibility
+
+Generate new instance uploads with `clafersg --json` (add `--moo` for optimal
+variants). JSON format 2 carries `declarationUid` separately from the displayed
+instance ID, so inherited features and objectives remain associated with the
+correct declarations. The updated application also accepts legacy JSON and
+legacy instance text. New human-readable short-name text is for display; use
+JSON when saving instances for upload.
