@@ -363,7 +363,7 @@ function getConfiguration()
 }
 
 // The variants of a temporal model are its static configurations: clafersg (Alloy) generates
-// them as traces of length 1. clafersg (auto), (Choco) and (Z3) configure only static models.
+// them as traces of length 1. clafersg (auto), (Choco-solver) and (Z3) configure only static models.
 function selectBackendsFor(module, temporal)
 {
     var staticOptions = $("#backend option[value='chocoIG'], #backend option[value='chocoOnly'], #backend option[value='z3IG']");

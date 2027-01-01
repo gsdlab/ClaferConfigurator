@@ -25,7 +25,7 @@ See [clafer.org](http://clafer.org).
 2. Allows for comparing and analyzing multiple product configurations simultaneously.
 3. Facilitates configuration of clafer models.
 
-The solution generators are those of ClaferIDE. `clafersg (auto)` runs `clafersg --repl --useuids --addtypes`, which solves a static model with Choco, or with Z3 if it has reals or doubles; `clafersg (Choco)`, `clafersg (Alloy)` and `clafersg (Z3)` select a backend. All of them show their variants in claferIG's text (`cost$1 -> 3.5`).
+The solution generators are those of ClaferIDE. `clafersg (auto)` runs `clafersg --repl --useuids --addtypes`, which solves a static model with Choco-solver, or with Z3 if it has reals or doubles; `clafersg (Choco-solver)`, `clafersg (Alloy)` and `clafersg (Z3)` select a backend. All of them show their variants in claferIG's text (`cost$1 -> 3.5`).
 
 Temporal (behavioral) Clafer models are configured by their static configurations: `clafersg (Alloy)` generates their traces of length 1 (`clafersg --backend alloy --repl --tl=1`), each shown as one variant. The other solution generators are disabled for a temporal model. Use ClaferIDE to explore the traces of temporal models.
 
@@ -170,7 +170,7 @@ The `clafersg` backend reads `.cfr` directly, so it requires no generated JavaSc
 
 ### Java server smoke coverage
 
-The smoke suite starts the real Express server, Java compiler and solver, and Chromium browser. It exercises compilation formats, imports and uploads, enumeration, scope changes, reload, variant filtering and downloads, and recovery after invalid or unsatisfiable input. Both Choco and Alloy are exercised, including Alloy's single-state temporal variants. Choco continues to reject temporal input.
+The smoke suite starts the real Express server, Java compiler and solver, and Chromium browser. It exercises compilation formats, imports and uploads, enumeration, scope changes, reload, variant filtering and downloads, and recovery after invalid or unsatisfiable input. Both Choco-solver and Alloy are exercised, including Alloy's single-state temporal variants. Choco-solver continues to reject temporal input.
 
 Install Java 21+, Node 24+ and Graphviz, and keep the `claferc` and `clafersg` launchers with their companion jars. From `Server`, run `npm ci` and `npx playwright install --with-deps chromium`, then `CLAFER_TOOLS=/path/to/java-tools npm run test:smoke`. `npm test` runs the shared platform tests. CI runs `npm test` on every pull request; the smoke suite runs in the integration CI of the `clafer-tools` repository, with the Java tools at the revision its submodule pointers name.
 
