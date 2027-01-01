@@ -1,13 +1,13 @@
 ClaferConfigurator
 ==================
 
-##### v0.5.5
+##### v0.7.0
 
 An interactive, web-based, configurator for models expressed in [Clafer](http://clafer.org).
 The configurator provides a novel approach to configuration (model instantiation), whereby the configurer works with multiple correct configurations at the same time instead of working with a single configuration, making configuration steps, and resolving configuration conflicts.
 When working with a single configuration, the configurer is often not aware of the impact of their configuration actions, and when conflicts arise, they have great difficulty resolving the conflicts.
 In contrast, in ClaferConfigurator, the configurers always see only correct configurations and can explore them using filtering, ordering, highlighting of the differences, and creating more configurations on demand.
-Read more in the paper [Clafer Tools for Product Line Engineering](http://gsd.uwaterloo.ca/publications/view/519).
+Read more in the paper [Clafer Tools for Product Line Engineering](https://doi.org/10.1145/2499777.2499779).
 
 ### Live demo
 
@@ -39,13 +39,14 @@ Contributors
 
 * Neil Vincent Redman, co-op student Jan-Apr 2013. Main developer.
 * [Michał Antkiewicz](https://uwaterloo.ca/waterloo-intelligent-systems-engineering-lab/profiles/michal-antkiewicz). Research Engineer. Requirements, development, architecture, testing, technology transfer.
-* [Alexandr Murashkin](http://gsd.uwaterloo.ca/amurashk). Developer. Transition to the platform, improvements, multiple backends.
-* [Eldar Khalilov](http://gsd.uwaterloo.ca/ekhalilov). Developer. Upgrade to 0.4.2 (replace XML with JSON, test suites).
+* [Alexandr Murashkin](https://github.com/alex-murashkin). Developer. Transition to the platform, improvements, multiple backends.
+* [Kacper Bąk](https://kacper.me/). Developer. Migration to the Java compiler and solver, browser tests.
+* [Eldar Khalilov](https://github.com/El-Khalilov). Developer. Upgrade to 0.4.2 (replace XML with JSON, test suites).
 
 ### Dependencies for running
 
-* [Java Platform (JDK)](https://adoptium.net/) v17+
-* [Clafer](https://github.com/gsdlab/clafer) v0.5.5
+* [Java](https://adoptium.net/) 21 or later
+* [Clafer Tools](https://wiselab.uwaterloo.ca/clafer-tools-binary-distributions) 0.7.0: `claferc` and `clafersg`
   * can be from the binary distribution
 * [Node.js](https://nodejs.org/), tested with v26
 * Backends' dependencies must be satisfied. See the backend installation steps below.
@@ -64,11 +65,7 @@ git submodule update
 
 This will install the platform.
 
-When working with a branch other then `master`, you need to additionally checkout that branch (e.g., `develop`):
-
-```
-git submodule foreach git checkout develop
-```
+After switching to another branch or release tag, execute `git submodule update` again.
 
 3. Go to `<target directory>/ClaferConfigurator/Server` and execute
 
@@ -115,7 +112,7 @@ A model can import other models with `//# OPTIONS --import=...` (Clafer 0.5.4). 
 
 `java -version`
 
-> `openjdk version "17"`
+> `openjdk version "21"`
 
 `node -v`
 
@@ -153,10 +150,10 @@ Then you can go to any browser and type `http://localhost:[port]/` and open any 
 ### Important: Branches must correspond
 
 All related projects are following the *simultaneous release model*.
-The branch `master` contains releases, whereas the branch `develop` contains code under development.
-When building the tools, the branches should match.
-Releases from branches `master` are guaranteed to work well together.
-Development versions from branches `develop` should work well together but this might not always be the case.
+Releases are tagged with the same version number in the repositories of all the tools, and the branch `master`
+contains the latest release and the changes made since.
+When building the tools, check out the same release tag in all the repositories, or `master` in all of them.
+The releases are guaranteed to work well together.
 
 Need help?
 ==========
