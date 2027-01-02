@@ -1,7 +1,7 @@
 ClaferConfigurator
 ==================
 
-##### v0.7.0
+##### v0.7.1
 
 An interactive, web-based, configurator for models expressed in [Clafer](http://clafer.org).
 The configurator provides a novel approach to configuration (model instantiation), whereby the configurer works with multiple correct configurations at the same time instead of working with a single configuration, making configuration steps, and resolving configuration conflicts.
@@ -46,7 +46,7 @@ Contributors
 ### Dependencies for running
 
 * [Java](https://adoptium.net/) 21 or later
-* [Clafer Tools](https://wiselab.uwaterloo.ca/clafer-tools-binary-distributions) 0.7.0: `claferc` and `clafersg`
+* [Clafer Tools](https://wiselab.uwaterloo.ca/clafer-tools-binary-distributions) 0.7.1: `claferc` and `clafersg`
   * can be from the binary distribution
 * [Node.js](https://nodejs.org/), tested with v26
 * Backends' dependencies must be satisfied. See the backend installation steps below.
@@ -104,11 +104,11 @@ A model can import other models with `//# OPTIONS --import=...` (Clafer 0.5.4). 
 
 `claferc --version`
 
-> `claferc v0.7.0`
+> `claferc v0.7.1`
 
 `clafersg --version`
 
-> `clafersg v0.7.0.2026-12-31`
+> `clafersg v0.7.1.2027-01-01`
 
 `java -version`
 
@@ -163,7 +163,7 @@ Need help?
 
 ### Java compiler (0.6.1)
 
-The server uses `claferc` from the Clafer Tools 0.7.0 Java bundle for compilation and its startup version check. Update submodules together with the application and put the tools on `PATH`. For an older Haskell compiler, set `"compiler": "clafer"` in `Server/config.json`.
+The server uses `claferc` from the Clafer Tools 0.7.1 Java bundle for compilation and its startup version check. Update submodules together with the application and put the tools on `PATH`. For an older Haskell compiler, set `"compiler": "clafer"` in `Server/config.json`.
 
 The `clafersg` backend reads `.cfr` directly, so it requires no generated JavaScript. The Alloy selection also runs `clafersg`, with `--backend alloy --repl`; `claferIG` is no longer required. Existing `alloyIG` selections and compiler scope-strategy forwarding are preserved. This requires Clafer Tools 0.7.0 with JSON instances that have declaration IDs, static Alloy and solver compiler-option support.
 
