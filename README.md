@@ -1,13 +1,13 @@
 ClaferConfigurator
 ==================
 
-##### v0.5.5
+##### v0.7.1
 
 An interactive, web-based, configurator for models expressed in [Clafer](http://clafer.org).
 The configurator provides a novel approach to configuration (model instantiation), whereby the configurer works with multiple correct configurations at the same time instead of working with a single configuration, making configuration steps, and resolving configuration conflicts.
 When working with a single configuration, the configurer is often not aware of the impact of their configuration actions, and when conflicts arise, they have great difficulty resolving the conflicts.
 In contrast, in ClaferConfigurator, the configurers always see only correct configurations and can explore them using filtering, ordering, highlighting of the differences, and creating more configurations on demand.
-Read more in the paper [Clafer Tools for Product Line Engineering](http://gsd.uwaterloo.ca/publications/view/519).
+Read more in the paper [Clafer Tools for Product Line Engineering](https://doi.org/10.1145/2499777.2499779).
 
 ### Live demo
 
@@ -25,7 +25,7 @@ See [clafer.org](http://clafer.org).
 2. Allows for comparing and analyzing multiple product configurations simultaneously.
 3. Facilitates configuration of clafer models.
 
-The solution generators are those of ClaferIDE. `clafersg (auto)` runs `clafersg --repl --useuids --addtypes`, which solves a static model with Choco, or with Z3 if it has reals or doubles; `clafersg (Choco)`, `clafersg (Alloy)` and `clafersg (Z3)` select a backend. All of them show their variants in claferIG's text (`cost$1 -> 3.5`).
+The solution generators are those of ClaferIDE. `clafersg (auto)` runs `clafersg --repl --useuids --addtypes`, which solves a static model with Choco-solver, or with Z3 if it has reals or doubles; `clafersg (Choco-solver)`, `clafersg (Alloy)` and `clafersg (Z3)` select a backend. All of them show their variants in claferIG's text (`cost$1 -> 3.5`).
 
 Temporal (behavioral) Clafer models are configured by their static configurations: `clafersg (Alloy)` generates their traces of length 1 (`clafersg --backend alloy --repl --tl=1`), each shown as one variant. The other solution generators are disabled for a temporal model. Use ClaferIDE to explore the traces of temporal models.
 
@@ -39,13 +39,14 @@ Contributors
 
 * Neil Vincent Redman, co-op student Jan-Apr 2013. Main developer.
 * [Michał Antkiewicz](https://uwaterloo.ca/waterloo-intelligent-systems-engineering-lab/profiles/michal-antkiewicz). Research Engineer. Requirements, development, architecture, testing, technology transfer.
-* [Alexandr Murashkin](http://gsd.uwaterloo.ca/amurashk). Developer. Transition to the platform, improvements, multiple backends.
-* [Eldar Khalilov](http://gsd.uwaterloo.ca/ekhalilov). Developer. Upgrade to 0.4.2 (replace XML with JSON, test suites).
+* [Alexandr Murashkin](https://gsd.uwaterloo.ca/amurashk.html). Developer. Transition to the platform, improvements, multiple backends.
+* [Kacper Bąk](https://kacper.me/). Developer. Migration to the Java compiler and solver, browser tests.
+* [Eldar Khalilov](https://gsd.uwaterloo.ca/ekhalilov.html). Developer. Upgrade to 0.4.2 (replace XML with JSON, test suites).
 
 ### Dependencies for running
 
-* [Java Platform (JDK)](https://adoptium.net/) v17+
-* [Clafer](https://github.com/gsdlab/clafer) v0.5.5
+* [Java](https://adoptium.net/) 21 or later
+* [Clafer Tools](https://wiselab.uwaterloo.ca/clafer-tools-binary-distributions) 0.7.1: `claferc` and `clafersg`
   * can be from the binary distribution
 * [Node.js](https://nodejs.org/), tested with v26
 * Backends' dependencies must be satisfied. See the backend installation steps below.
@@ -64,11 +65,7 @@ git submodule update
 
 This will install the platform.
 
-When working with a branch other then `master`, you need to additionally checkout that branch (e.g., `develop`):
-
-```
-git submodule foreach git checkout develop
-```
+After switching to another branch or release tag, execute `git submodule update` again.
 
 3. Go to `<target directory>/ClaferConfigurator/Server` and execute
 
@@ -107,15 +104,15 @@ A model can import other models with `//# OPTIONS --import=...` (Clafer 0.5.4). 
 
 `claferc --version`
 
-> `claferc v0.7.0`
+> `claferc v0.7.1`
 
 `clafersg --version`
 
-> `clafersg v0.7.0.2026-12-31`
+> `clafersg v0.7.1.2027-01-01`
 
 `java -version`
 
-> `openjdk version "17"`
+> `openjdk version "21"`
 
 `node -v`
 
@@ -153,10 +150,10 @@ Then you can go to any browser and type `http://localhost:[port]/` and open any 
 ### Important: Branches must correspond
 
 All related projects are following the *simultaneous release model*.
-The branch `master` contains releases, whereas the branch `develop` contains code under development.
-When building the tools, the branches should match.
-Releases from branches `master` are guaranteed to work well together.
-Development versions from branches `develop` should work well together but this might not always be the case.
+Releases are tagged with the same version number in the repositories of all the tools, and the branch `master`
+contains the latest release and the changes made since.
+When building the tools, check out the same release tag in all the repositories, or `master` in all of them.
+The releases are guaranteed to work well together.
 
 Need help?
 ==========
@@ -166,14 +163,14 @@ Need help?
 
 ### Java compiler (0.6.1)
 
-The server uses `claferc` from the Clafer Tools 0.7.0 Java bundle for compilation and its startup version check. Update submodules together with the application and put the tools on `PATH`. For an older Haskell compiler, set `"compiler": "clafer"` in `Server/config.json`.
+The server uses `claferc` from the Clafer Tools 0.7.1 Java bundle for compilation and its startup version check. Update submodules together with the application and put the tools on `PATH`. For an older Haskell compiler, set `"compiler": "clafer"` in `Server/config.json`.
 
 The `clafersg` backend reads `.cfr` directly, so it requires no generated JavaScript. The Alloy selection also runs `clafersg`, with `--backend alloy --repl`; `claferIG` is no longer required. Existing `alloyIG` selections and compiler scope-strategy forwarding are preserved. This requires Clafer Tools 0.7.0 with JSON instances that have declaration IDs, static Alloy and solver compiler-option support.
 
 
 ### Java server smoke coverage
 
-The smoke suite starts the real Express server, Java compiler and solver, and Chromium browser. It exercises compilation formats, imports and uploads, enumeration, scope changes, reload, variant filtering and downloads, and recovery after invalid or unsatisfiable input. Both Choco and Alloy are exercised, including Alloy's single-state temporal variants. Choco continues to reject temporal input.
+The smoke suite starts the real Express server, Java compiler and solver, and Chromium browser. It exercises compilation formats, imports and uploads, enumeration, scope changes, reload, variant filtering and downloads, and recovery after invalid or unsatisfiable input. Both Choco-solver and Alloy are exercised, including Alloy's single-state temporal variants. Choco-solver continues to reject temporal input.
 
 Install Java 21+, Node 24+ and Graphviz, and keep the `claferc` and `clafersg` launchers with their companion jars. From `Server`, run `npm ci` and `npx playwright install --with-deps chromium`, then `CLAFER_TOOLS=/path/to/java-tools npm run test:smoke`. `npm test` runs the shared platform tests. CI runs `npm test` on every pull request; the smoke suite runs in the integration CI of the `clafer-tools` repository, with the Java tools at the revision its submodule pointers name.
 

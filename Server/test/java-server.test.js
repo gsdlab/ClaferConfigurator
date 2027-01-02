@@ -174,7 +174,7 @@ async function solverOutput(server, key, pattern) {
   return text;
 }
 
-// a model with reals, which clafersg solves with Z3 for the Choco-based backend; Alloy cannot express it
+// a model with reals, which clafersg solves with Z3 for the Choco-solver-based backend; Alloy cannot express it
 // (3.5 with extra, 1/3 without, which has no finite decimal expansion)
 const realModel = 'Product\n  cost -> real\n  extra ?\n  [ if some extra then cost * 2 = 7 else cost * 3 = 1 ]\n';
 
@@ -260,7 +260,7 @@ test('Configurator compiles, enumerates, reloads and filters with Java tools', {
     await control(server, 'smoke-real', 'getInstances', { operation_arg1: '3' });
     await solverOutput(server, 'smoke-real', /No more instances found\. Try increasing the scopes/);
     await control(server, 'smoke-real', 'chocoIG-quit');
-    // the explicit backends: Choco, and Z3 for the model with reals; a temporal model needs clafersg (Alloy)
+    // the explicit backends: Choco-solver, and Z3 for the model with reals; a temporal model needs clafersg (Alloy)
     for (const [backend, model, last] of [['chocoOnly', 'Feature\n  extra ?\n', /Consider increasing scopes/],
                                           ['z3IG', realModel, /Try increasing the scopes/]]) {
       const key = 'smoke-' + backend.toLowerCase();

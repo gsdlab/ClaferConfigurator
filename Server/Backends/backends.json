@@ -3,7 +3,7 @@
         {
             "id": "chocoIG",
             "label": "clafersg (auto)",
-            "tooltip": "The Clafer solution generator chooses the backend: Choco 6 for static models (with optimization), and Z3 for static models with reals or doubles. Temporal models use clafersg (Alloy)",
+            "tooltip": "The Clafer solution generator chooses the backend: Choco-solver 6 for static models (with optimization), and Z3 for static models with reals or doubles. Temporal models use clafersg (Alloy)",
             "accepted_format": "clafer_source",
             "tool": "clafersg",
             "tool_args": ["--file=$filepath$", "--repl", "--json"],
@@ -28,8 +28,8 @@
         },
         {
             "id": "chocoOnly",
-            "label": "clafersg (Choco)",
-            "tooltip": "The solution generator based on the Choco 6 CSP solver library, for static models with integers and decimals, with optimization",
+            "label": "clafersg (Choco-solver)",
+            "tooltip": "The solution generator based on the Choco-solver 6 CSP library, for static models with integers and decimals, with optimization",
             "accepted_format": "clafer_source",
             "tool": "clafersg",
             "tool_args": ["--backend=choco", "--file=$filepath$", "--repl", "--json"],
